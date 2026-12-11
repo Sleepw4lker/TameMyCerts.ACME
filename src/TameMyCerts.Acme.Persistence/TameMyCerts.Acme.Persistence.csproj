@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TameMyCerts.Acme.Domain\TameMyCerts.Acme.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <!-- For what is SQL Server's alone: creating the database, measuring it, and the clustering
+         annotation the other provider ignores. The model itself stays provider-neutral (ADR 0006). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <!-- Above the minimum EF Core asks for (6.1.x), on purpose: from 7.0 SqlClient keeps Microsoft
+         Entra ID authentication in a separate package nothing here references, so the Azure and MSAL
+         stack, and msalruntime.dll whose terms forbid redistribution, stay out of the installer.
+         The ACME Server connects with integrated security only (ADR 0035). -->
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- ADR 0029: the schema is a set of migrations, and `dotnet ef migrations add` needs this
+         package and the design-time factory beside it. Development-time only: it does not flow to
+         anything referencing this project and nothing loads it at runtime. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

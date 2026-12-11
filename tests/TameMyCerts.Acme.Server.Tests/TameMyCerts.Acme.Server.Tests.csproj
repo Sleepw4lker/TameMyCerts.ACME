@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TameMyCerts.Acme.Server\TameMyCerts.Acme.Server.csproj" />
+    <!-- The settings the deployment tool writes are read back through the ACME Server's own binding. -->
+    <ProjectReference Include="..\..\src\TameMyCerts.Acme.Deployment\TameMyCerts.Acme.Deployment.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The per-test database, SQLite or SQL Server, is one piece of code for both suites. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\TestDatabaseConnection.cs" Link="Harness\TestDatabaseConnection.cs" />
+    <!-- The race tests of the SQL Server tier start their copies the same way in every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\AllAtOnce.cs" Link="Harness\AllAtOnce.cs" />
+    <!-- The hashes a stored row needs are written the same way in every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\TestHashes.cs" Link="Harness\TestHashes.cs" />
+    <!-- The Validation Certificate a tls-alpn-01 client presents is built the same way in both suites. -->
+    <Compile Include="..\TameMyCerts.Acme.Validation.Tests\ValidationCertificateBuilder.cs" Link="Harness\ValidationCertificateBuilder.cs" />
+    <!-- A SqlException with a given number is built the same way in every suite: the type has no public constructor. -->
+    <Compile Include="..\TameMyCerts.Acme.Validation.Tests\SqlFailures.cs" Link="Harness\SqlFailures.cs" />
+    <!-- The weak RSA keys an Account must be refused are built the same way in both suites. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Accounts\WeakRsaKeys.cs" Link="Harness\WeakRsaKeys.cs" />
+    <!-- The CSRs built with the Windows enrollment API are one fixture for both suites. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Issuance\WindowsApiSigningRequests.cs" Link="Harness\WindowsApiSigningRequests.cs" />
+    <!-- So are the EC points written with a coordinate at or above the field prime. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Accounts\FieldPrimeCoordinates.cs" Link="Harness\FieldPrimeCoordinates.cs" />
+    <!-- A clock set back while its timestamp moves only forward, as a host's does, is one fake for both suites. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Fakes\SettableClock.cs" Link="Fakes\SettableClock.cs" />
+    <!-- Seeded mutation of a parser's input is one piece of code for every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutation.cs" Link="Harness\Mutations\Mutation.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationFindings.cs" Link="Harness\Mutations\MutationFindings.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationRun.cs" Link="Harness\Mutations\MutationRun.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutator.cs" Link="Harness\Mutations\Mutator.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\ReferenceNames.cs" Link="Harness\Mutations\ReferenceNames.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\ResignedSigningRequest.cs" Link="Harness\Mutations\ResignedSigningRequest.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\ResignedCertificate.cs" Link="Harness\Mutations\ResignedCertificate.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\CertificateExtensionEdits.cs" Link="Harness\Mutations\CertificateExtensionEdits.cs" />
+  </ItemGroup>
+
+</Project>

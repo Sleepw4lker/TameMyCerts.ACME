@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A build-time tool, not part of the product: generates the audit channel's manifest from the
+    ACME Server's own provider (build/Build-AuditChannel.ps1), and writes one probe event for the
+    Pester test that proves the registered channel receives what the provider writes
+    (tests/AuditChannel). Named outside the TameMyCerts.Acme prefix so that the coverage floor,
+    which is measured over that prefix, does not apply to a tool that a test run never loads.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AuditChannelTool</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\TameMyCerts.Acme.Server\TameMyCerts.Acme.Server.csproj" />
+  </ItemGroup>
+
+</Project>

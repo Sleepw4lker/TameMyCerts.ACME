@@ -1,0 +1,27 @@
+## Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+logs/
+
+## WiX extensions, which `dotnet wix extension add` puts into the checkout
+.wix/
+
+## Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+.vscode/
+
+## Test and coverage output
+[Tt]est[Rr]esult*/
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+## NuGet
+*.nupkg
+*.snupkg

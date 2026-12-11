@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- LibraryImport generates the marshalling for ComputerDomain at build time; the code it
+         generates is unsafe. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TameMyCerts.Acme.Persistence\TameMyCerts.Acme.Persistence.csproj" />
+    <!-- The Challenge Offer a new settings file states is written under Validation's own key and names. -->
+    <ProjectReference Include="..\TameMyCerts.Acme.Validation\TameMyCerts.Acme.Validation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The provider the migrations are generated for, and the client the definitions run over. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+  </ItemGroup>
+
+  <!-- The fast suite proves that a directory held through DirectoryHandle cannot be renamed. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TameMyCerts.Acme.Deployment.Tests" />
+  </ItemGroup>
+
+</Project>

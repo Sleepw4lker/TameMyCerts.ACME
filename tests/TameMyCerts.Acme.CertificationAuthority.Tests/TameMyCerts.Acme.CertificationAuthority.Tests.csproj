@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TameMyCerts.Acme.CertificationAuthority\TameMyCerts.Acme.CertificationAuthority.csproj" />
+  </ItemGroup>
+
+</Project>

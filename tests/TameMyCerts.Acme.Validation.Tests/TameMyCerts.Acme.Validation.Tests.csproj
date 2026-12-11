@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TameMyCerts.Acme.Validation\TameMyCerts.Acme.Validation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The per-test database, SQLite or SQL Server, is one piece of code for every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\TestDatabaseConnection.cs" Link="TestDatabaseConnection.cs" />
+    <!-- The race tests of the SQL Server tier start their copies the same way in every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\AllAtOnce.cs" Link="AllAtOnce.cs" />
+    <!-- The hashes a stored row needs are written the same way in every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Persistence.Tests\TestHashes.cs" Link="TestHashes.cs" />
+    <!-- Seeded mutation of a parser's input is one piece of code for every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutation.cs" Link="Mutations\Mutation.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationFindings.cs" Link="Mutations\MutationFindings.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationRun.cs" Link="Mutations\MutationRun.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutator.cs" Link="Mutations\Mutator.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\ResignedCertificate.cs" Link="Mutations\ResignedCertificate.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\CertificateExtensionEdits.cs" Link="Mutations\CertificateExtensionEdits.cs" />
+    <!-- A key that is the same on every run, so that a re-signed Validation Certificate is too. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Accounts\WeakRsaKeys.cs" Link="WeakRsaKeys.cs" />
+  </ItemGroup>
+
+</Project>

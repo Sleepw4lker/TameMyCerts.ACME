@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User Guide, chapter "Troubleshooting"
+    url: https://docs.tamemycerts.com
+    about: Look up the symptom first; the chapter "Troubleshooting" lists the common ones and their causes.
+  - name: Report a vulnerability
+    url: https://github.com/Sleepw4lker/TameMyCerts.ACME/security/advisories/new
+    about: Report a vulnerability privately, never as a public issue.

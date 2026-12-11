@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The installer's own custom action (issue 1323): it reads IIS's configuration and tells the
+    launch conditions whether the ASP.NET Core Module is registered with IIS, which no search of the
+    Windows Installer or of a WiX extension can (ADR 0117).
+
+    Built twice. The net472 build is the custom action: the Windows Installer runs it through WiX's
+    DTF, whose self-extracting host (SfxCA) loads the .NET Framework that every supported Windows
+    Server carries, and MakeSfxCA packs it with DTF into the .CA.dll that build/Build-Installer.ps1
+    embeds in the package. The net10.0-windows build carries only the check itself, for the fast
+    suite to test; the DTF entry point is not part of it.
+  -->
+  <PropertyGroup>
+    <!-- Directory.Build.props names one framework, which would win over the list. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net472;net10.0-windows</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="WixToolset.Dtf.CustomAction" />
+    <PackageReference Include="WixToolset.Dtf.WindowsInstaller" />
+    <!--
+      The .NET Framework's reference assemblies, as a package. The SDK adds this package by itself
+      only on a machine without the targeting pack installed, so the lock file would differ between
+      machines and a locked restore fail on one of them (ADR 0116). Named here, it is restored
+      everywhere, and the build needs nothing installed on the runner.
+    -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <!-- Packed into the .CA.dll: it names the CLR the self-extracting host loads. -->
+    <Content Include="CustomAction.config" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
+    <Compile Remove="CustomActions.cs" />
+    <None Remove="CustomAction.config" />
+  </ItemGroup>
+
+  <!--
+    The package is 64-bit, and so is the host it packs the custom action with: DTF picks its x86
+    host unless the project's Platform is x64, and a 32-bit process would find the System32 it asks
+    for redirected to SysWOW64, where IIS keeps no configuration. Set here, when the DTF targets have
+    defined where the hosts are, rather than by building the project for another platform.
+  -->
+  <Target Name="UseTheX64CustomActionHost" BeforeTargets="PackCustomAction" Condition="'$(TargetFramework)' == 'net472'">
+    <PropertyGroup>
+      <SfxCADll>$(MakeSfxCAPath)x64\SfxCA.dll</SfxCADll>
+    </PropertyGroup>
+  </Target>
+
+</Project>

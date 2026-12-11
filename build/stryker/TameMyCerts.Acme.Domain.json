@@ -1,0 +1,25 @@
+{
+  "stryker-config": {
+    "test-runner": "mtp",
+    "concurrency": 4,
+    "test-projects": [
+      "../../tests/TameMyCerts.Acme.Domain.Tests/TameMyCerts.Acme.Domain.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.CertificationAuthority.Tests/TameMyCerts.Acme.CertificationAuthority.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.DirectoryServices.Tests/TameMyCerts.Acme.DirectoryServices.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.Persistence.Tests/TameMyCerts.Acme.Persistence.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.Validation.Tests/TameMyCerts.Acme.Validation.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.Deployment.Tests/TameMyCerts.Acme.Deployment.Tests.csproj",
+      "../../tests/TameMyCerts.Acme.Server.Tests/TameMyCerts.Acme.Server.Tests.csproj"
+    ],
+    "reporters": [
+      "html",
+      "json",
+      "progress"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 0
+    }
+  }
+}

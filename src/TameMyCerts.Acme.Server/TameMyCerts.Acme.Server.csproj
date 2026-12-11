@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!--
+      The ACME Server serves no static files, so there is no static web asset manifest for the
+      publish to carry (ADR 0067).
+    -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- The audit channel's transport calls advapi32 through LibraryImport (ADR 0027). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TameMyCerts.Acme.CertificationAuthority\TameMyCerts.Acme.CertificationAuthority.csproj" />
+    <ProjectReference Include="..\TameMyCerts.Acme.DirectoryServices\TameMyCerts.Acme.DirectoryServices.csproj" />
+    <ProjectReference Include="..\TameMyCerts.Acme.Domain\TameMyCerts.Acme.Domain.csproj" />
+    <ProjectReference Include="..\TameMyCerts.Acme.Persistence\TameMyCerts.Acme.Persistence.csproj" />
+    <ProjectReference Include="..\TameMyCerts.Acme.Validation\TameMyCerts.Acme.Validation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The audit channel's manifest and resource library (ADR 0023): generated from AuditEventSource
+      by build/Build-AuditChannel.ps1 and committed, because building them needs the Windows SDK.
+      They are published next to the binaries, flattened out of the folder they are committed in
+      because that is the path the manifest itself names (AuditChannel.DefaultResourceLibraryPath);
+      the installer takes them from there into a folder of the version's own and registers them
+      from it (ADR 0023).
+    -->
+    <None Include="AuditChannel\*.man;AuditChannel\*.dll" Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

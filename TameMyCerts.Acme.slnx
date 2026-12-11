@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TameMyCerts.Acme.CertificationAuthority/TameMyCerts.Acme.CertificationAuthority.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Deployment/TameMyCerts.Acme.Deployment.csproj" />
+    <Project Path="src/TameMyCerts.Acme.DirectoryServices/TameMyCerts.Acme.DirectoryServices.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Domain/TameMyCerts.Acme.Domain.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Installer.CustomActions/TameMyCerts.Acme.Installer.CustomActions.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Persistence/TameMyCerts.Acme.Persistence.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Server/TameMyCerts.Acme.Server.csproj" />
+    <Project Path="src/TameMyCerts.Acme.Validation/TameMyCerts.Acme.Validation.csproj" />
+  </Folder>
+  <Folder Name="/build/">
+    <Project Path="build/AuditChannel/AuditChannelTool/AuditChannelTool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TameMyCerts.Acme.CertificationAuthority.Tests/TameMyCerts.Acme.CertificationAuthority.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Deployment.Tests/TameMyCerts.Acme.Deployment.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.DirectoryServices.Tests/TameMyCerts.Acme.DirectoryServices.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Domain.Tests/TameMyCerts.Acme.Domain.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Installer.CustomActions.Tests/TameMyCerts.Acme.Installer.CustomActions.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Persistence.Tests/TameMyCerts.Acme.Persistence.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Server.Tests/TameMyCerts.Acme.Server.Tests.csproj" />
+    <Project Path="tests/TameMyCerts.Acme.Validation.Tests/TameMyCerts.Acme.Validation.Tests.csproj" />
+  </Folder>
+</Solution>

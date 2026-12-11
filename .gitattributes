@@ -1,0 +1,36 @@
+# Every text file is LF in the index and in the working tree, whatever core.autocrlf says, so that
+# the checkout matches .editorconfig (end_of_line = lf) and `dotnet format` sees what CI sees.
+# cmd.exe mis-parses labels in LF batch files; none exist yet, but the rule is ready for one.
+* text=auto eol=lf
+*.cmd      text eol=crlf
+*.bat      text eol=crlf
+
+*.cs       text diff=csharp
+*.csproj   text
+*.props    text
+*.slnx     text
+*.json     text
+*.md       text
+*.yml      text
+*.ps1      text
+
+# The one committed binary, the audit channel's resource library, must never be
+# touched by end-of-line normalisation: a rewritten byte is a corrupted file.
+*.dll      binary
+
+# Shell scripts the suite runs under bash must stay LF whatever the checkout platform does.
+
+# Run by bash and node on a Linux runner (publish-github.yml), where a CR ends every line in a
+# syntax error. The sync lists are read there too; sync.sh strips CRs, but LF keeps them identical.
+.forgejo/github-sync/* text eol=lf
+*.sh       text eol=lf
+
+# The audit channel manifest (ADR 0023) is text; its compiled resource library is a *.dll above.
+*.man      text
+
+# The documentation's images.
+*.png      binary
+
+# The Certificate Template exports ldifde wrote, committed as they came: ldifde reads CRLF, so the
+# working tree keeps it (the index holds LF, as for every text file).
+tests/Interoperability/Lab/*.ldf text eol=crlf

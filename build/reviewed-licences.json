@@ -1,0 +1,8 @@
+[
+  {
+    "package": "Microsoft.Data.SqlClient.SNI.runtime",
+    "version": "7.1.2",
+    "licence": "Microsoft Software License Terms",
+    "reviewed": "Distributable Code: redistribution inside an application is permitted if distributors and end users agree to terms that protect it at least as much, the distributor indemnifies Microsoft, and Microsoft's notices and trademarks are left untouched. The installer ships the terms unmodified in ThirdPartyLicences and NOTICE states them."
+  }
+]

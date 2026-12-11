@@ -1,0 +1,232 @@
+TameMyCerts ACME Server
+Copyright (c) Uwe Gradenegger
+
+This product includes third-party software. The attribution below is reproduced
+here rather than referenced, because a dependency's NuGet package does not
+necessarily ship a NOTICE of its own, and pointing at the package therefore does
+not discharge the obligation.
+
+The installer puts this file, the LICENSE and the full text of each third-party
+licence it is required to ship (the folder ThirdPartyLicences) into the
+installation folder.
+
+The licence gate that keeps this file honest is build/Test-Licences.ps1, run in
+CI. It checks the licence of every package the installer redistributes, as
+listed in docs/operations/software-bill-of-materials.md. Anything it reports as
+Apache-2.0 belongs in this file, and so does every package it accepts only
+because its terms were reviewed (build/reviewed-licences.json). It also fails
+when a licence other than Apache-2.0 has no text in ThirdPartyLicences.
+
+
+================================================================================
+Apache License 2.0 components redistributed with this product
+================================================================================
+
+Each component below is licensed under the Apache License, Version 2.0. You may
+obtain a copy of the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+--------------------------------------------------------------------------------
+Serilog
+--------------------------------------------------------------------------------
+Copyright (c) Serilog Contributors
+https://serilog.net/
+
+Used for the Diagnostic Log, which is written to rolling files and is never the
+system of record for anything (ADR 0009). Comprises the following packages, all
+Apache-2.0 and all authored by Serilog Contributors, some jointly with Microsoft:
+
+    Serilog
+    Serilog.AspNetCore
+    Serilog.Extensions.Hosting
+    Serilog.Extensions.Logging
+    Serilog.Formatting.Compact
+    Serilog.Settings.Configuration
+    Serilog.Sinks.Console
+    Serilog.Sinks.Debug
+    Serilog.Sinks.File
+
+--------------------------------------------------------------------------------
+DnsClient.NET
+--------------------------------------------------------------------------------
+Copyright (c) 2024 Michael Conrad
+http://dnsclient.michaco.net/
+
+Used to query a zone's authoritative name servers directly during dns-01
+Validation, bypassing caches entirely (ADR 0007).
+
+
+================================================================================
+MIT License components redistributed with this product
+================================================================================
+
+The NuGet packages below are licensed under the MIT License. The MIT License
+requires its copyright and permission notice to be included in all copies, so
+the full text, with the copyright holders of each package, is installed with the
+product in ThirdPartyLicences\MIT.txt. The Software Bill of Materials
+(docs/operations/software-bill-of-materials.md) lists every package with its
+version.
+
+Copyright (c) .NET Foundation and Contributors:
+
+    Microsoft.Bcl.Cryptography
+    Microsoft.EntityFrameworkCore
+    Microsoft.EntityFrameworkCore.Abstractions
+    Microsoft.EntityFrameworkCore.Relational
+    Microsoft.EntityFrameworkCore.SqlServer
+    Microsoft.Extensions.Caching.Abstractions
+    Microsoft.Extensions.Caching.Memory
+    Microsoft.Extensions.Configuration.Abstractions
+    Microsoft.Extensions.DependencyInjection
+    Microsoft.Extensions.DependencyInjection.Abstractions
+    Microsoft.Extensions.DependencyModel
+    Microsoft.Extensions.Logging
+    Microsoft.Extensions.Logging.Abstractions
+    Microsoft.Extensions.Options
+    Microsoft.Extensions.Primitives
+    System.Configuration.ConfigurationManager
+    System.Diagnostics.EventLog
+    System.DirectoryServices.Protocols
+    System.Security.Cryptography.Pkcs
+    System.Security.Cryptography.ProtectedData
+    System.Threading.RateLimiting
+
+Copyright (c) Microsoft Corporation:
+
+    Microsoft.Data.SqlClient
+    Microsoft.Data.SqlClient.Extensions.Abstractions
+    Microsoft.Data.SqlClient.Internal.Logging
+    Microsoft.IdentityModel.Abstractions
+    Microsoft.IdentityModel.JsonWebTokens
+    Microsoft.IdentityModel.Logging
+    Microsoft.IdentityModel.Protocols
+    Microsoft.IdentityModel.Protocols.OpenIdConnect
+    Microsoft.IdentityModel.Tokens
+    Microsoft.SqlServer.Server
+    System.IdentityModel.Tokens.Jwt
+
+Several of these packages, the ones from the .NET runtime and its extensions
+libraries, carry a THIRD-PARTY-NOTICES.TXT for third-party code that is part of
+them. It is installed unmodified in ThirdPartyLicences as
+THIRD-PARTY-NOTICES-dotnet-10.0.txt, for Microsoft.Bcl.Cryptography,
+Microsoft.Extensions.*, System.Configuration.ConfigurationManager,
+System.Diagnostics.EventLog, System.DirectoryServices.Protocols,
+System.Security.Cryptography.Pkcs, System.Security.Cryptography.ProtectedData
+and System.Threading.RateLimiting. It is the file that the newest of these
+packages, Microsoft.Bcl.Cryptography 10.0.16, carries; it contains every notice
+of the file the 10.0.15 packages carry.
+
+
+================================================================================
+Components under other licences redistributed with this product
+================================================================================
+
+These are not licensed under the Apache License, Version 2.0. Each keeps the
+licence named here, and the full text of that licence is installed with the
+product, unmodified, in the folder ThirdPartyLicences next to this file.
+
+--------------------------------------------------------------------------------
+Microsoft.Data.SqlClient.SNI.dll
+--------------------------------------------------------------------------------
+Copyright (c) Microsoft Corporation
+Delivered by the NuGet package Microsoft.Data.SqlClient.SNI.runtime, version
+7.1.2, which the SQL Server provider of Entity Framework Core needs. The ACME
+Server connects to SQL Server through it.
+
+This library remains under the Microsoft Software License Terms that ship with
+it, not under the Apache License 2.0; the terms are in
+ThirdPartyLicences\Microsoft.Data.SqlClient.SNI.runtime-7.1.2.txt. The library
+is Distributable Code under those terms. Whoever receives it as part of this
+product receives it under terms that protect it at least as much as they do,
+which are those terms, and may not remove Microsoft's notices from it or use
+Microsoft's trademarks to suggest that this product comes from or is endorsed
+by Microsoft.
+
+--------------------------------------------------------------------------------
+Wix4UtilCA_X64 and IisCA_X64 (Microsoft Reciprocal License)
+--------------------------------------------------------------------------------
+Copyright (c) .NET Foundation and contributors.
+https://github.com/wixtoolset/wix
+
+The installer package embeds, unmodified, two custom action libraries of the
+WiX Toolset: Wix4UtilCA_X64, from WixToolset.Util.wixext 5.0.2, and
+IisCA_X64, from WixToolset.Iis.wixext 5.0.2. They run during installation and
+uninstallation and leave nothing in the installation folder.
+
+These two files are governed by the Microsoft Reciprocal License (MS-RL), not
+by the Apache License 2.0. The licence text is in
+ThirdPartyLicences\WiX-Toolset-MS-RL.txt. Their source code is available under
+that licence at https://github.com/wixtoolset/wix, at the tag v5.0.2. The rest
+of this product is not a derivative work of them and stays under its own
+licence.
+
+--------------------------------------------------------------------------------
+SfxCA and WixToolset.Dtf.WindowsInstaller (Microsoft Reciprocal License)
+--------------------------------------------------------------------------------
+Copyright (c) .NET Foundation and contributors.
+https://github.com/wixtoolset/wix
+
+The installer package embeds, unmodified, the managed custom action host
+SfxCA, from WixToolset.Dtf.CustomAction 5.0.2, and the library
+WixToolset.Dtf.WindowsInstaller 5.0.2, both of the WiX Toolset, packed with
+the installer's own custom action library. They run before any file is
+installed, replaced or removed, and leave nothing in the installation folder.
+
+These files are governed by the Microsoft Reciprocal License (MS-RL), not by
+the Apache License 2.0. The licence text is in
+ThirdPartyLicences\WiX-Toolset-MS-RL.txt. Their source code is available under
+that licence at https://github.com/wixtoolset/wix, at the tag v5.0.2. The
+installer's own custom action library uses them unmodified, is not a
+derivative work of them, and stays under this product's licence.
+
+
+================================================================================
+The User Guide, and the fonts, templates and logo it is built with
+================================================================================
+
+The User Guide, built for each release as an HTML page and a PDF, is published
+as HTML at https://docs.tamemycerts.com. Its sources are not part of
+this repository. Its content, and the HTML page and PDF built from it, are
+licensed under the Creative Commons
+Attribution-NonCommercial-NoDerivatives 4.0 International licence, not the
+Apache License 2.0. It is built with the TameMyCerts documentation templates,
+which are not part of this repository either, and both of its files contain the
+following (ADR 0034, ADR 0040).
+
+    Source Sans 3 and Source Code Pro (fonts)
+                           Copyright 2010-2024 Adobe (http://www.adobe.com/),
+                           with Reserved Font Name 'Source'. Licensed under the
+                           SIL Open Font License, Version 1.1
+                           (https://openfontlicense.org). Both files of the
+                           guide embed them.
+
+    The HTML and PDF templates
+                           Copyright (c) Uwe Gradenegger. Licensed under the
+                           Creative Commons Attribution-NonCommercial-
+                           NoDerivatives 4.0 International licence, not the
+                           Apache License 2.0.
+
+    The cover logo         The logo on the User Guide's first page. It is
+                           neither Apache-2.0 nor CC BY-NC-ND. It is used with
+                           the express permission of its creator, Cybil Sykora,
+                           exclusively for the TameMyCerts family of projects,
+                           of which the TameMyCerts ACME Server is part, and is
+                           not licensed for use, reproduction, or redistribution
+                           outside of them.
+
+
+================================================================================
+Trademarks
+================================================================================
+
+Microsoft, Windows, Windows Server, Active Directory, SQL Server and Internet
+Information Services are trademarks of the Microsoft group of companies. Other
+product and company names are trademarks of their respective owners. Their use
+here identifies the products this software works with and implies no
+endorsement.

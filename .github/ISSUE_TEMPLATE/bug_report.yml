@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in the TameMyCerts ACME Server does not work as the User Guide says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Never report a vulnerability here: use private vulnerability
+        reporting instead (see SECURITY.md).
+
+        **Remove what you do not want public before you post.** The Readiness Report, the Event Log
+        and the Diagnostic Log name hosts, domains, Certification Authorities, Certificate Templates
+        and addresses. Replace them with placeholders such as `acme.contoso.com`.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: TameMyCerts ACME Server version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows Server version
+      description: Of the ACME Server's host, with its build number if you have it.
+      placeholder: "Windows Server 2025, build 26100"
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: ACME client and its version
+      placeholder: "certbot 4.1.1"
+    validations:
+      required: true
+  - type: textarea
+    id: readiness-report
+    attributes:
+      label: Readiness Report
+      description: The answer of `/health/ready`, read on the ACME Server's host.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: event-ids
+    attributes:
+      label: Admin and Audit Event IDs
+      description: >-
+        The relevant events from the channels TameMyCerts-ACME/Admin and TameMyCerts-ACME/Operational,
+        with their IDs and messages. Write "none" if there are none.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic-log
+    attributes:
+      label: Diagnostic Log excerpt
+      description: >-
+        The lines around the failure, from %ProgramData%\TameMyCerts\ACME-Server\logs by default.
+        Redact host names, domain names and addresses before posting.
+      render: text
+    validations:
+      required: true

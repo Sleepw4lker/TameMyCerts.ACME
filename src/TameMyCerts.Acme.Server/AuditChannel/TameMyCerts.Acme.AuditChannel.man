@@ -1,0 +1,1674 @@
+<instrumentationManifest xmlns="http://schemas.microsoft.com/win/2004/08/events">
+ <instrumentation xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:win="http://manifests.microsoft.com/win/2004/08/windows/events">
+  <events xmlns="http://schemas.microsoft.com/win/2004/08/events">
+<provider name="TameMyCerts-ACME" guid="{5d1a9e3c-7b64-4c0e-9a51-3f2b8e6d4a17}" resourceFileName="%ProgramFiles%\TameMyCerts\ACME-Server\TameMyCerts.Acme.AuditChannel.dll" messageFileName="%ProgramFiles%\TameMyCerts\ACME-Server\TameMyCerts.Acme.AuditChannel.dll" symbol="TameMyCertsACME">
+ <channels>
+  <channel chid="Operational" name="TameMyCerts-ACME/Operational" value="17" type="Operational" enabled="true"/>
+  <channel chid="Admin" name="TameMyCerts-ACME/Admin" value="16" type="Admin" enabled="true"/>
+ </channels>
+ <tasks>
+  <task name="Account" message="$(string.task_Account)" value="1"/>
+  <task name="Issuance" message="$(string.task_Issuance)" value="2"/>
+  <task name="Revocation" message="$(string.task_Revocation)" value="3"/>
+  <task name="Configuration" message="$(string.task_Configuration)" value="4"/>
+  <task name="Service" message="$(string.task_Service)" value="5"/>
+  <task name="CertificationAuthority" message="$(string.task_CertificationAuthority)" value="60"/>
+  <task name="ActiveDirectory" message="$(string.task_ActiveDirectory)" value="61"/>
+  <task name="Database" message="$(string.task_Database)" value="62"/>
+  <task name="ConfigurationAndStartup" message="$(string.task_ConfigurationAndStartup)" value="63"/>
+  <task name="Validation" message="$(string.task_Validation)" value="64"/>
+  <task name="SinksAndCertificates" message="$(string.task_SinksAndCertificates)" value="65"/>
+  <task name="CertificatesAndClients" message="$(string.task_CertificatesAndClients)" value="66"/>
+  <task name="EventSourceMessage" message="$(string.task_EventSourceMessage)" value="65534"/>
+ </tasks>
+ <opcodes>
+ </opcodes>
+ <keywords>
+  <keyword name="Account" message="$(string.keyword_Account)" mask="0x1"/>
+  <keyword name="Issuance" message="$(string.keyword_Issuance)" mask="0x2"/>
+  <keyword name="Revocation" message="$(string.keyword_Revocation)" mask="0x4"/>
+  <keyword name="Configuration" message="$(string.keyword_Configuration)" mask="0x8"/>
+  <keyword name="Service" message="$(string.keyword_Service)" mask="0x10"/>
+  <keyword name="CertificationAuthority" message="$(string.keyword_CertificationAuthority)" mask="0x20"/>
+  <keyword name="ActiveDirectory" message="$(string.keyword_ActiveDirectory)" mask="0x40"/>
+  <keyword name="Database" message="$(string.keyword_Database)" mask="0x80"/>
+  <keyword name="ConfigurationAndStartup" message="$(string.keyword_ConfigurationAndStartup)" mask="0x100"/>
+  <keyword name="Validation" message="$(string.keyword_Validation)" mask="0x200"/>
+  <keyword name="SinksAndCertificates" message="$(string.keyword_SinksAndCertificates)" mask="0x400"/>
+  <keyword name="CertificatesAndClients" message="$(string.keyword_CertificatesAndClients)" mask="0x800"/>
+ </keywords>
+ <events>
+  <event value="0" version="0" level="win:LogAlways" symbol="EventSourceMessage" task="EventSourceMessage" template="EventSourceMessageArgs"/>
+  <event value="1000" version="2" level="win:Informational" symbol="AccountCreated" message="$(string.event_AccountCreated)" keywords="Account" task="Account" channel="Operational" template="AccountCreatedArgs"/>
+  <event value="1001" version="1" level="win:Informational" symbol="AccountKeyRolledOver" message="$(string.event_AccountKeyRolledOver)" keywords="Account" task="Account" channel="Operational" template="AccountKeyRolledOverArgs"/>
+  <event value="1002" version="1" level="win:Informational" symbol="AccountDeactivated" message="$(string.event_AccountDeactivated)" keywords="Account" task="Account" channel="Operational" template="AccountDeactivatedArgs"/>
+  <event value="1003" version="1" level="win:Informational" symbol="DormantAccountDeleted" message="$(string.event_DormantAccountDeleted)" keywords="Account" task="Account" channel="Operational" template="DormantAccountDeletedArgs"/>
+  <event value="2000" version="2" level="win:Informational" symbol="CertificateIssued" message="$(string.event_CertificateIssued)" keywords="Issuance" task="Issuance" channel="Operational" template="CertificateIssuedArgs"/>
+  <event value="2001" version="1" level="win:Error" symbol="IssuedCertificateVerificationFailed" message="$(string.event_IssuedCertificateVerificationFailed)" keywords="Issuance" task="Issuance" channel="Operational" template="IssuedCertificateVerificationFailedArgs"/>
+  <event value="2002" version="1" level="win:Warning" symbol="CertificationAuthorityDenied" message="$(string.event_CertificationAuthorityDenied)" keywords="Issuance" task="Issuance" channel="Operational" template="CertificationAuthorityDeniedArgs"/>
+  <event value="2003" version="1" level="win:Error" symbol="SubmissionOrphaned" message="$(string.event_SubmissionOrphaned)" keywords="Issuance" task="Issuance" channel="Operational" template="SubmissionOrphanedArgs"/>
+  <event value="2004" version="1" level="win:Warning" symbol="AuthorizationFailed" message="$(string.event_AuthorizationFailed)" keywords="Issuance" task="Issuance" channel="Operational" template="AuthorizationFailedArgs"/>
+  <event value="2005" version="2" level="win:Warning" symbol="DuplicateCertificateRefused" message="$(string.event_DuplicateCertificateRefused)" keywords="Issuance" task="Issuance" channel="Operational" template="DuplicateCertificateRefusedArgs"/>
+  <event value="2006" version="1" level="win:Error" symbol="RequestHeldPending" message="$(string.event_RequestHeldPending)" keywords="Issuance" task="Issuance" channel="Operational" template="RequestHeldPendingArgs"/>
+  <event value="3000" version="1" level="win:Informational" symbol="CertificateRevoked" message="$(string.event_CertificateRevoked)" keywords="Revocation" task="Revocation" channel="Operational" template="CertificateRevokedArgs"/>
+  <event value="3001" version="1" level="win:Warning" symbol="RevocationRefused" message="$(string.event_RevocationRefused)" keywords="Revocation" task="Revocation" channel="Operational" template="RevocationRefusedArgs"/>
+  <event value="3002" version="1" level="win:Error" symbol="CertificationAuthorityRevocationFailed" message="$(string.event_CertificationAuthorityRevocationFailed)" keywords="Revocation" task="Revocation" channel="Operational" template="CertificationAuthorityRevocationFailedArgs"/>
+  <event value="4000" version="1" level="win:Informational" symbol="PublishedTemplateServable" message="$(string.event_PublishedTemplateServable)" keywords="Configuration" task="Configuration" channel="Operational" template="PublishedTemplateServableArgs"/>
+  <event value="4001" version="1" level="win:Warning" symbol="PublishedTemplateNotServable" message="$(string.event_PublishedTemplateNotServable)" keywords="Configuration" task="Configuration" channel="Operational" template="PublishedTemplateNotServableArgs"/>
+  <event value="4002" version="1" level="win:Informational" symbol="ConfigurationReloaded" message="$(string.event_ConfigurationReloaded)" keywords="Configuration" task="Configuration" channel="Operational" template="ConfigurationReloadedArgs"/>
+  <event value="4003" version="1" level="win:Error" symbol="ConfigurationReloadRejected" message="$(string.event_ConfigurationReloadRejected)" keywords="Configuration" task="Configuration" channel="Operational" template="ConfigurationReloadRejectedArgs"/>
+  <event value="5000" version="1" level="win:Informational" symbol="ServiceStarted" message="$(string.event_ServiceStarted)" keywords="Service" task="Service" channel="Operational" template="ServiceStartedArgs"/>
+  <event value="5001" version="1" level="win:Informational" symbol="ServiceStopped" message="$(string.event_ServiceStopped)" keywords="Service" task="Service" channel="Operational" template="ServiceStoppedArgs"/>
+  <event value="5002" version="1" level="win:Warning" symbol="DatabaseCapacityWarning" message="$(string.event_DatabaseCapacityWarning)" keywords="Service" task="Service" channel="Operational" template="DatabaseCapacityWarningArgs"/>
+  <event value="5003" version="1" level="win:Error" symbol="DatabaseCapacityFull" message="$(string.event_DatabaseCapacityFull)" keywords="Service" task="Service" channel="Operational" template="DatabaseCapacityFullArgs"/>
+  <event value="5004" version="1" level="win:Error" symbol="AuditWriteFailed" message="$(string.event_AuditWriteFailed)" keywords="Service" task="Service" channel="Operational" template="AuditWriteFailedArgs"/>
+  <event value="5005" version="1" level="win:Warning" symbol="CertificationAuthorityUnreachable" message="$(string.event_CertificationAuthorityUnreachable)" keywords="Service" task="Service" channel="Operational" template="CertificationAuthorityUnreachableArgs"/>
+  <event value="5006" version="1" level="win:Informational" symbol="CertificationAuthorityReachable" message="$(string.event_CertificationAuthorityReachable)" keywords="Service" task="Service" channel="Operational" template="CertificationAuthorityReachableArgs"/>
+  <event value="5007" version="1" level="win:Warning" symbol="CertificationAuthorityAdministrationUnusable" message="$(string.event_CertificationAuthorityAdministrationUnusable)" keywords="Service" task="Service" channel="Operational" template="CertificationAuthorityAdministrationUnusableArgs"/>
+  <event value="5008" version="1" level="win:Informational" symbol="CertificationAuthorityAdministrationUsable" message="$(string.event_CertificationAuthorityAdministrationUsable)" keywords="Service" task="Service" channel="Operational" template="CertificationAuthorityAdministrationUsableArgs"/>
+  <event value="5009" version="1" level="win:Warning" symbol="CertificationAuthorityAdministrationDenied" message="$(string.event_CertificationAuthorityAdministrationDenied)" keywords="Service" task="Service" channel="Operational" template="CertificationAuthorityAdministrationDeniedArgs"/>
+  <event value="5010" version="1" level="win:Informational" symbol="DatabaseCapacityRestored" message="$(string.event_DatabaseCapacityRestored)" keywords="Service" task="Service" channel="Operational" template="DatabaseCapacityRestoredArgs"/>
+  <event value="5011" version="1" level="win:Error" symbol="DatabaseUnreachable" message="$(string.event_DatabaseUnreachable)" keywords="Service" task="Service" channel="Operational" template="DatabaseUnreachableArgs"/>
+  <event value="5012" version="1" level="win:Informational" symbol="DatabaseReachable" message="$(string.event_DatabaseReachable)" keywords="Service" task="Service" channel="Operational" template="DatabaseReachableArgs"/>
+  <event value="6001" version="1" level="win:Warning" symbol="CertificationAuthorityCannotBeReached" message="$(string.event_CertificationAuthorityCannotBeReached)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityCannotBeReachedArgs"/>
+  <event value="6002" version="1" level="win:Informational" symbol="CertificationAuthorityCanBeReached" message="$(string.event_CertificationAuthorityCanBeReached)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityCanBeReachedArgs"/>
+  <event value="6003" version="1" level="win:Error" symbol="CertificateTemplateUnreachable" message="$(string.event_CertificateTemplateUnreachable)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificateTemplateUnreachableArgs"/>
+  <event value="6004" version="1" level="win:Informational" symbol="CertificateTemplateReachable" message="$(string.event_CertificateTemplateReachable)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificateTemplateReachableArgs"/>
+  <event value="6005" version="1" level="win:Warning" symbol="RevocationPathBlocked" message="$(string.event_RevocationPathBlocked)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="RevocationPathBlockedArgs"/>
+  <event value="6006" version="1" level="win:Warning" symbol="RevocationPermissionMissing" message="$(string.event_RevocationPermissionMissing)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="RevocationPermissionMissingArgs"/>
+  <event value="6007" version="1" level="win:Informational" symbol="RevocationUsable" message="$(string.event_RevocationUsable)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="RevocationUsableArgs"/>
+  <event value="6008" version="1" level="win:Warning" symbol="CertificationAuthorityRefusesRequests" message="$(string.event_CertificationAuthorityRefusesRequests)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityRefusesRequestsArgs"/>
+  <event value="6009" version="1" level="win:Informational" symbol="CertificationAuthorityAcceptsRequests" message="$(string.event_CertificationAuthorityAcceptsRequests)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityAcceptsRequestsArgs"/>
+  <event value="6010" version="1" level="win:Warning" symbol="CertificatesShortenedByCertificationAuthorityExpiry" message="$(string.event_CertificatesShortenedByCertificationAuthorityExpiry)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificatesShortenedByCertificationAuthorityExpiryArgs"/>
+  <event value="6011" version="1" level="win:Informational" symbol="CertificatesNoLongerShortened" message="$(string.event_CertificatesNoLongerShortened)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificatesNoLongerShortenedArgs"/>
+  <event value="6012" version="1" level="win:Warning" symbol="IssuingCertificationAuthorityIsRoot" message="$(string.event_IssuingCertificationAuthorityIsRoot)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="IssuingCertificationAuthorityIsRootArgs"/>
+  <event value="6013" version="1" level="win:Informational" symbol="IssuingCertificationAuthorityNoLongerRoot" message="$(string.event_IssuingCertificationAuthorityNoLongerRoot)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="IssuingCertificationAuthorityNoLongerRootArgs"/>
+  <event value="6014" version="1" level="win:Warning" symbol="CertificationAuthorityNameShared" message="$(string.event_CertificationAuthorityNameShared)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityNameSharedArgs"/>
+  <event value="6015" version="1" level="win:Informational" symbol="CertificationAuthorityNameNoLongerShared" message="$(string.event_CertificationAuthorityNameNoLongerShared)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityNameNoLongerSharedArgs"/>
+  <event value="6016" version="1" level="win:Error" symbol="CertificateRequiresManualAction" message="$(string.event_CertificateRequiresManualAction)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificateRequiresManualActionArgs"/>
+  <event value="6017" version="1" level="win:Error" symbol="CertificatesRequiringManualActionSuppressed" message="$(string.event_CertificatesRequiringManualActionSuppressed)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificatesRequiringManualActionSuppressedArgs"/>
+  <event value="6060" version="1" level="win:Warning" symbol="CertificationAuthorityCallHung" message="$(string.event_CertificationAuthorityCallHung)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityCallHungArgs"/>
+  <event value="6061" version="1" level="win:Informational" symbol="CertificationAuthorityCallsAnswered" message="$(string.event_CertificationAuthorityCallsAnswered)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityCallsAnsweredArgs"/>
+  <event value="6062" version="1" level="win:Warning" symbol="CertificationAuthorityDenyingRequests" message="$(string.event_CertificationAuthorityDenyingRequests)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityDenyingRequestsArgs"/>
+  <event value="6063" version="1" level="win:Informational" symbol="CertificationAuthorityDenialsSubsided" message="$(string.event_CertificationAuthorityDenialsSubsided)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityDenialsSubsidedArgs"/>
+  <event value="6064" version="1" level="win:Error" symbol="CertificationAuthorityHeldRequestPending" message="$(string.event_CertificationAuthorityHeldRequestPending)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityHeldRequestPendingArgs"/>
+  <event value="6065" version="1" level="win:Error" symbol="CertificationAuthorityFailedRequest" message="$(string.event_CertificationAuthorityFailedRequest)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityFailedRequestArgs"/>
+  <event value="6066" version="1" level="win:Error" symbol="CertificationAuthorityCertificateUnreadable" message="$(string.event_CertificationAuthorityCertificateUnreadable)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityCertificateUnreadableArgs"/>
+  <event value="6067" version="1" level="win:Error" symbol="CertificationAuthorityHeldCertificateDiffers" message="$(string.event_CertificationAuthorityHeldCertificateDiffers)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityHeldCertificateDiffersArgs"/>
+  <event value="6068" version="1" level="win:Warning" symbol="RequestAgentSignatureRefused" message="$(string.event_RequestAgentSignatureRefused)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="RequestAgentSignatureRefusedArgs"/>
+  <event value="6069" version="1" level="win:Informational" symbol="CertificationAuthorityAnswerCleared" message="$(string.event_CertificationAuthorityAnswerCleared)" keywords="CertificationAuthority" task="CertificationAuthority" channel="Admin" template="CertificationAuthorityAnswerClearedArgs"/>
+  <event value="6101" version="1" level="win:Warning" symbol="ActiveDirectoryUnreadable" message="$(string.event_ActiveDirectoryUnreadable)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="ActiveDirectoryUnreadableArgs"/>
+  <event value="6102" version="1" level="win:Error" symbol="ActiveDirectoryUnreadableTooLong" message="$(string.event_ActiveDirectoryUnreadableTooLong)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="ActiveDirectoryUnreadableTooLongArgs"/>
+  <event value="6103" version="1" level="win:Informational" symbol="ActiveDirectoryReadable" message="$(string.event_ActiveDirectoryReadable)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="ActiveDirectoryReadableArgs"/>
+  <event value="6104" version="1" level="win:Warning" symbol="EnrollmentIdentityUnresolved" message="$(string.event_EnrollmentIdentityUnresolved)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="EnrollmentIdentityUnresolvedArgs"/>
+  <event value="6105" version="1" level="win:Informational" symbol="EnrollmentIdentityResolved" message="$(string.event_EnrollmentIdentityResolved)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="EnrollmentIdentityResolvedArgs"/>
+  <event value="6106" version="1" level="win:Error" symbol="NoCertificateTemplateServable" message="$(string.event_NoCertificateTemplateServable)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="NoCertificateTemplateServableArgs"/>
+  <event value="6107" version="1" level="win:Warning" symbol="NoDefaultCertificateTemplate" message="$(string.event_NoDefaultCertificateTemplate)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="NoDefaultCertificateTemplateArgs"/>
+  <event value="6108" version="1" level="win:Warning" symbol="DefaultCertificateTemplateAmbiguous" message="$(string.event_DefaultCertificateTemplateAmbiguous)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="DefaultCertificateTemplateAmbiguousArgs"/>
+  <event value="6109" version="1" level="win:Informational" symbol="DefaultCertificateTemplateSelected" message="$(string.event_DefaultCertificateTemplateSelected)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="DefaultCertificateTemplateSelectedArgs"/>
+  <event value="6110" version="1" level="win:Warning" symbol="PublishedTemplateNoLongerServable" message="$(string.event_PublishedTemplateNoLongerServable)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="PublishedTemplateNoLongerServableArgs"/>
+  <event value="6111" version="1" level="win:Informational" symbol="PublishedTemplateServableAgain" message="$(string.event_PublishedTemplateServableAgain)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="PublishedTemplateServableAgainArgs"/>
+  <event value="6112" version="1" level="win:Warning" symbol="TemplateSelectionAmbiguous" message="$(string.event_TemplateSelectionAmbiguous)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="TemplateSelectionAmbiguousArgs"/>
+  <event value="6113" version="1" level="win:Informational" symbol="TemplateSelectionResolved" message="$(string.event_TemplateSelectionResolved)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="TemplateSelectionResolvedArgs"/>
+  <event value="6114" version="1" level="win:Warning" symbol="TemplateNoLongerAcceptsIssuedKeys" message="$(string.event_TemplateNoLongerAcceptsIssuedKeys)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="TemplateNoLongerAcceptsIssuedKeysArgs"/>
+  <event value="6115" version="1" level="win:Informational" symbol="TemplateAcceptsIssuedKeys" message="$(string.event_TemplateAcceptsIssuedKeys)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="TemplateAcceptsIssuedKeysArgs"/>
+  <event value="6120" version="1" level="win:Error" symbol="DiscoveryCycleStalled" message="$(string.event_DiscoveryCycleStalled)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="DiscoveryCycleStalledArgs"/>
+  <event value="6121" version="1" level="win:Informational" symbol="DiscoveryCycleResumed" message="$(string.event_DiscoveryCycleResumed)" keywords="ActiveDirectory" task="ActiveDirectory" channel="Admin" template="DiscoveryCycleResumedArgs"/>
+  <event value="6201" version="1" level="win:Error" symbol="DatabaseCannotBeReached" message="$(string.event_DatabaseCannotBeReached)" keywords="Database" task="Database" channel="Admin" template="DatabaseCannotBeReachedArgs"/>
+  <event value="6202" version="1" level="win:Informational" symbol="DatabaseCanBeReached" message="$(string.event_DatabaseCanBeReached)" keywords="Database" task="Database" channel="Admin" template="DatabaseCanBeReachedArgs"/>
+  <event value="6203" version="1" level="win:Warning" symbol="DatabaseNearSizeLimit" message="$(string.event_DatabaseNearSizeLimit)" keywords="Database" task="Database" channel="Admin" template="DatabaseNearSizeLimitArgs"/>
+  <event value="6204" version="1" level="win:Error" symbol="DatabaseAtSizeLimit" message="$(string.event_DatabaseAtSizeLimit)" keywords="Database" task="Database" channel="Admin" template="DatabaseAtSizeLimitArgs"/>
+  <event value="6205" version="1" level="win:Informational" symbol="DatabaseBelowSizeThreshold" message="$(string.event_DatabaseBelowSizeThreshold)" keywords="Database" task="Database" channel="Admin" template="DatabaseBelowSizeThresholdArgs"/>
+  <event value="6206" version="1" level="win:Warning" symbol="DatabaseBusy" message="$(string.event_DatabaseBusy)" keywords="Database" task="Database" channel="Admin" template="DatabaseBusyArgs"/>
+  <event value="6207" version="1" level="win:Informational" symbol="DatabaseNoLongerBusy" message="$(string.event_DatabaseNoLongerBusy)" keywords="Database" task="Database" channel="Admin" template="DatabaseNoLongerBusyArgs"/>
+  <event value="6301" version="1" level="win:Error" symbol="SettingsReloadRejected" message="$(string.event_SettingsReloadRejected)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="SettingsReloadRejectedArgs"/>
+  <event value="6302" version="1" level="win:Informational" symbol="SettingsReloadRejectionEnded" message="$(string.event_SettingsReloadRejectionEnded)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="SettingsReloadRejectionEndedArgs"/>
+  <event value="6303" version="1" level="win:Error" symbol="ServiceStartRefused" message="$(string.event_ServiceStartRefused)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="ServiceStartRefusedArgs"/>
+  <event value="6390" version="1" level="win:Warning" symbol="LegacyTlsNegotiated" message="$(string.event_LegacyTlsNegotiated)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="LegacyTlsNegotiatedArgs"/>
+  <event value="6391" version="1" level="win:Warning" symbol="QueryTargetsExcludeDomainNameServers" message="$(string.event_QueryTargetsExcludeDomainNameServers)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="QueryTargetsExcludeDomainNameServersArgs"/>
+  <event value="6392" version="1" level="win:Informational" symbol="QueryTargetsIncludeDomainNameServers" message="$(string.event_QueryTargetsIncludeDomainNameServers)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="QueryTargetsIncludeDomainNameServersArgs"/>
+  <event value="6393" version="1" level="win:Warning" symbol="AdministrationLibraryNotLoaded" message="$(string.event_AdministrationLibraryNotLoaded)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="AdministrationLibraryNotLoadedArgs"/>
+  <event value="6394" version="1" level="win:Informational" symbol="AdministrationLibraryNotLoadedCleared" message="$(string.event_AdministrationLibraryNotLoadedCleared)" keywords="ConfigurationAndStartup" task="ConfigurationAndStartup" channel="Admin" template="AdministrationLibraryNotLoadedClearedArgs"/>
+  <event value="6420" version="1" level="win:Error" symbol="ValidationChallengesOverdue" message="$(string.event_ValidationChallengesOverdue)" keywords="Validation" task="Validation" channel="Admin" template="ValidationChallengesOverdueArgs"/>
+  <event value="6421" version="1" level="win:Error" symbol="ValidationQueueUnreadable" message="$(string.event_ValidationQueueUnreadable)" keywords="Validation" task="Validation" channel="Admin" template="ValidationQueueUnreadableArgs"/>
+  <event value="6422" version="1" level="win:Informational" symbol="ValidationResumed" message="$(string.event_ValidationResumed)" keywords="Validation" task="Validation" channel="Admin" template="ValidationResumedArgs"/>
+  <event value="6423" version="1" level="win:Warning" symbol="DnsResolversNotAnswering" message="$(string.event_DnsResolversNotAnswering)" keywords="Validation" task="Validation" channel="Admin" template="DnsResolversNotAnsweringArgs"/>
+  <event value="6424" version="1" level="win:Informational" symbol="DnsResolversAnswering" message="$(string.event_DnsResolversAnswering)" keywords="Validation" task="Validation" channel="Admin" template="DnsResolversAnsweringArgs"/>
+  <event value="6440" version="1" level="win:Warning" symbol="ValidationConnectionsFailing" message="$(string.event_ValidationConnectionsFailing)" keywords="Validation" task="Validation" channel="Admin" template="ValidationConnectionsFailingArgs"/>
+  <event value="6441" version="2" level="win:Informational" symbol="ValidationConnectionsRestored" message="$(string.event_ValidationConnectionsRestored)" keywords="Validation" task="Validation" channel="Admin" template="ValidationConnectionsRestoredArgs"/>
+  <event value="6442" version="1" level="win:Warning" symbol="ValidationDnsQueriesFailing" message="$(string.event_ValidationDnsQueriesFailing)" keywords="Validation" task="Validation" channel="Admin" template="ValidationDnsQueriesFailingArgs"/>
+  <event value="6443" version="2" level="win:Informational" symbol="ValidationDnsQueriesRestored" message="$(string.event_ValidationDnsQueriesRestored)" keywords="Validation" task="Validation" channel="Admin" template="ValidationDnsQueriesRestoredArgs"/>
+  <event value="6444" version="1" level="win:Warning" symbol="ValidationIpv6ConnectionsFailing" message="$(string.event_ValidationIpv6ConnectionsFailing)" keywords="Validation" task="Validation" channel="Admin" template="ValidationIpv6ConnectionsFailingArgs"/>
+  <event value="6445" version="2" level="win:Informational" symbol="ValidationIpv6ConnectionsRestored" message="$(string.event_ValidationIpv6ConnectionsRestored)" keywords="Validation" task="Validation" channel="Admin" template="ValidationIpv6ConnectionsRestoredArgs"/>
+  <event value="6500" version="1" level="win:Warning" symbol="AdminEventsSuppressed" message="$(string.event_AdminEventsSuppressed)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="AdminEventsSuppressedArgs"/>
+  <event value="6501" version="1" level="win:Error" symbol="AuditEventsNotWritten" message="$(string.event_AuditEventsNotWritten)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="AuditEventsNotWrittenArgs"/>
+  <event value="6502" version="1" level="win:Informational" symbol="AuditEventsWrittenAgain" message="$(string.event_AuditEventsWrittenAgain)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="AuditEventsWrittenAgainArgs"/>
+  <event value="6503" version="1" level="win:Error" symbol="DiagnosticLogNotWritten" message="$(string.event_DiagnosticLogNotWritten)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="DiagnosticLogNotWrittenArgs"/>
+  <event value="6504" version="1" level="win:Informational" symbol="DiagnosticLogWrittenAgain" message="$(string.event_DiagnosticLogWrittenAgain)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="DiagnosticLogWrittenAgainArgs"/>
+  <event value="6505" version="1" level="win:Warning" symbol="WorkUnitFailing" message="$(string.event_WorkUnitFailing)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="WorkUnitFailingArgs"/>
+  <event value="6506" version="1" level="win:Informational" symbol="WorkUnitRecovered" message="$(string.event_WorkUnitRecovered)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="WorkUnitRecoveredArgs"/>
+  <event value="6520" version="1" level="win:Warning" symbol="RequestAgentCertificateExpiring" message="$(string.event_RequestAgentCertificateExpiring)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateExpiringArgs"/>
+  <event value="6521" version="1" level="win:Error" symbol="RequestAgentCertificateExpired" message="$(string.event_RequestAgentCertificateExpired)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateExpiredArgs"/>
+  <event value="6522" version="1" level="win:Informational" symbol="RequestAgentCertificateExpiryCleared" message="$(string.event_RequestAgentCertificateExpiryCleared)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateExpiryClearedArgs"/>
+  <event value="6523" version="1" level="win:Error" symbol="RequestAgentCertificateKeyUnreadable" message="$(string.event_RequestAgentCertificateKeyUnreadable)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateKeyUnreadableArgs"/>
+  <event value="6524" version="1" level="win:Informational" symbol="RequestAgentCertificateKeyReadable" message="$(string.event_RequestAgentCertificateKeyReadable)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateKeyReadableArgs"/>
+  <event value="6525" version="1" level="win:Error" symbol="RequestAgentCertificateStoreUnreadable" message="$(string.event_RequestAgentCertificateStoreUnreadable)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateStoreUnreadableArgs"/>
+  <event value="6526" version="1" level="win:Informational" symbol="RequestAgentCertificateStoreReadable" message="$(string.event_RequestAgentCertificateStoreReadable)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentCertificateStoreReadableArgs"/>
+  <event value="6527" version="1" level="win:Error" symbol="RequestAgentSigningFailing" message="$(string.event_RequestAgentSigningFailing)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentSigningFailingArgs"/>
+  <event value="6528" version="1" level="win:Informational" symbol="RequestAgentSigningSucceeded" message="$(string.event_RequestAgentSigningSucceeded)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="RequestAgentSigningSucceededArgs"/>
+  <event value="6529" version="1" level="win:Warning" symbol="AuditChannelWrapPressure" message="$(string.event_AuditChannelWrapPressure)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="AuditChannelWrapPressureArgs"/>
+  <event value="6530" version="1" level="win:Informational" symbol="AuditChannelWrapPressureCleared" message="$(string.event_AuditChannelWrapPressureCleared)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="AuditChannelWrapPressureClearedArgs"/>
+  <event value="6531" version="1" level="win:Warning" symbol="HttpsCertificateExpiring" message="$(string.event_HttpsCertificateExpiring)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="HttpsCertificateExpiringArgs"/>
+  <event value="6532" version="1" level="win:Informational" symbol="HttpsCertificateRenewed" message="$(string.event_HttpsCertificateRenewed)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="HttpsCertificateRenewedArgs"/>
+  <event value="6533" version="1" level="win:Error" symbol="HttpsCertificateExpired" message="$(string.event_HttpsCertificateExpired)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="HttpsCertificateExpiredArgs"/>
+  <event value="6590" version="1" level="win:Warning" symbol="UnhandledExceptionsThrown" message="$(string.event_UnhandledExceptionsThrown)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="UnhandledExceptionsThrownArgs"/>
+  <event value="6591" version="1" level="win:Informational" symbol="UnhandledExceptionsSubsided" message="$(string.event_UnhandledExceptionsSubsided)" keywords="SinksAndCertificates" task="SinksAndCertificates" channel="Admin" template="UnhandledExceptionsSubsidedArgs"/>
+  <event value="6600" version="1" level="win:Warning" symbol="ValidationFailing" message="$(string.event_ValidationFailing)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="ValidationFailingArgs"/>
+  <event value="6601" version="1" level="win:Warning" symbol="ValidationTargetRefused" message="$(string.event_ValidationTargetRefused)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="ValidationTargetRefusedArgs"/>
+  <event value="6602" version="1" level="win:Warning" symbol="CertificationAuthorityDenying" message="$(string.event_CertificationAuthorityDenying)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificationAuthorityDenyingArgs"/>
+  <event value="6603" version="2" level="win:Informational" symbol="ClientFailureCleared" message="$(string.event_ClientFailureCleared)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="ClientFailureClearedArgs"/>
+  <event value="6604" version="1" level="win:Warning" symbol="AccountFailuresPersist" message="$(string.event_AccountFailuresPersist)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="AccountFailuresPersistArgs"/>
+  <event value="6605" version="2" level="win:Informational" symbol="AccountFailuresCleared" message="$(string.event_AccountFailuresCleared)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="AccountFailuresClearedArgs"/>
+  <event value="6606" version="1" level="win:Warning" symbol="CertificateRenewalOverdue" message="$(string.event_CertificateRenewalOverdue)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificateRenewalOverdueArgs"/>
+  <event value="6607" version="1" level="win:Error" symbol="CertificateExpiringUnrenewed" message="$(string.event_CertificateExpiringUnrenewed)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificateExpiringUnrenewedArgs"/>
+  <event value="6608" version="1" level="win:Error" symbol="CertificateExpiredUnrenewed" message="$(string.event_CertificateExpiredUnrenewed)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificateExpiredUnrenewedArgs"/>
+  <event value="6609" version="1" level="win:Informational" symbol="CertificateRenewalResolved" message="$(string.event_CertificateRenewalResolved)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificateRenewalResolvedArgs"/>
+  <event value="6610" version="1" level="win:Warning" symbol="CertificatesRenewalOverdue" message="$(string.event_CertificatesRenewalOverdue)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificatesRenewalOverdueArgs"/>
+  <event value="6611" version="1" level="win:Error" symbol="CertificatesExpiringUnrenewed" message="$(string.event_CertificatesExpiringUnrenewed)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificatesExpiringUnrenewedArgs"/>
+  <event value="6612" version="1" level="win:Error" symbol="CertificatesExpiredUnrenewed" message="$(string.event_CertificatesExpiredUnrenewed)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificatesExpiredUnrenewedArgs"/>
+  <event value="6613" version="1" level="win:Informational" symbol="CertificatesRenewalResolved" message="$(string.event_CertificatesRenewalResolved)" keywords="CertificatesAndClients" task="CertificatesAndClients" channel="Admin" template="CertificatesRenewalResolvedArgs"/>
+ </events>
+ <templates>
+  <template tid="EventSourceMessageArgs">
+   <data name="message" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AccountCreatedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="UserAgent" inType="win:UnicodeString"/>
+   <data name="ProxyAddress" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AccountKeyRolledOverArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="PreviousAccountThumbprint" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AccountDeactivatedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="DeactivatedAuthorizations" inType="win:Int32"/>
+  </template>
+  <template tid="DormantAccountDeletedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="CreatedAt" inType="win:UnicodeString"/>
+   <data name="LastSeenAt" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateIssuedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="IssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="CertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="TemplateRevision" inType="win:Int32"/>
+   <data name="CsrHash" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="UserAgent" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="PredecessorCertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="PredecessorIssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="Validation" inType="win:UnicodeString"/>
+   <data name="ProxyAddress" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="IssuedCertificateVerificationFailedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="IssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="CsrHash" inType="win:UnicodeString"/>
+   <data name="Mismatch" inType="win:UnicodeString"/>
+   <data name="RevocationOutcome" inType="win:UnicodeString"/>
+   <data name="RevocationFailureReason" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityDeniedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="CsrHash" inType="win:UnicodeString"/>
+   <data name="DispositionCode" inType="win:Int32"/>
+   <data name="DispositionMessage" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="SubmissionOrphanedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="CsrHash" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="SubmittedAt" inType="win:UnicodeString"/>
+   <data name="DetectedAt" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AuthorizationFailedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="AuthorizationId" inType="win:UnicodeString"/>
+   <data name="Identifier" inType="win:UnicodeString"/>
+   <data name="ChallengeType" inType="win:UnicodeString"/>
+   <data name="ErrorType" inType="win:UnicodeString"/>
+   <data name="ErrorDetail" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DuplicateCertificateRefusedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="UserAgent" inType="win:UnicodeString"/>
+   <data name="RetryAfterSeconds" inType="win:Int32"/>
+   <data name="ProxyAddress" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestHeldPendingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Identifiers" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="CsrHash" inType="win:UnicodeString"/>
+   <data name="DispositionMessage" inType="win:UnicodeString"/>
+   <data name="IdentifierCount" inType="win:Int32"/>
+   <data name="IdentifierSetHash" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateRevokedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="IssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="CertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="ReasonCode" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+   <data name="RevokedBy" inType="win:UnicodeString"/>
+   <data name="OrderingAccountId" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RevocationRefusedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="IssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="CertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="RequesterKeyThumbprint" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityRevocationFailedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="IssuerKeyIdentifier" inType="win:UnicodeString"/>
+   <data name="CertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="ReasonCode" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+   <data name="RevokedBy" inType="win:UnicodeString"/>
+   <data name="OrderingAccountId" inType="win:UnicodeString"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="ErrorMessage" inType="win:UnicodeString"/>
+  </template>
+  <template tid="PublishedTemplateServableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="TemplateRevision" inType="win:Int32"/>
+  </template>
+  <template tid="PublishedTemplateNotServableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ConfigurationReloadedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Changes" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ConfigurationReloadRejectedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Section" inType="win:UnicodeString"/>
+   <data name="Failures" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ServiceStartedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Version" inType="win:UnicodeString"/>
+   <data name="Platform" inType="win:UnicodeString"/>
+   <data name="Configuration" inType="win:UnicodeString"/>
+   <data name="PublishedTemplateCount" inType="win:Int32"/>
+  </template>
+  <template tid="ServiceStoppedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseCapacityWarningArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+  </template>
+  <template tid="DatabaseCapacityFullArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+  </template>
+  <template tid="AuditWriteFailedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="FailedEventId" inType="win:Int32"/>
+   <data name="FailedEventName" inType="win:UnicodeString"/>
+   <data name="Error" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityUnreachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityReachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UnreachableSince" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityAdministrationUnusableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityAdministrationUsableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UnusableSince" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityAdministrationDeniedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseCapacityRestoredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+   <data name="FullSince" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseUnreachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseReachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificateTemplateOid" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Outcome" inType="win:UnicodeString"/>
+   <data name="UnreachableSince" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityCannotBeReachedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityCanBeReachedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateTemplateUnreachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="CertificationAuthorities" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateTemplateReachableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RevocationPathBlockedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RevocationPermissionMissingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RevocationUsableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityRefusesRequestsArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityAcceptsRequestsArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesShortenedByCertificationAuthorityExpiryArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="ExpiresAt" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesNoLongerShortenedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+  </template>
+  <template tid="IssuingCertificationAuthorityIsRootArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+  </template>
+  <template tid="IssuingCertificationAuthorityNoLongerRootArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityNameSharedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Name" inType="win:UnicodeString"/>
+   <data name="CertificationAuthorities" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityNameNoLongerSharedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Name" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateRequiresManualActionArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:UnicodeString"/>
+   <data name="OrderId" inType="win:UnicodeString"/>
+   <data name="Cause" inType="win:UnicodeString"/>
+   <data name="RevocationOutcome" inType="win:UnicodeString"/>
+   <data name="Command" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesRequiringManualActionSuppressedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Until" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityCallHungArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="HungCalls" inType="win:Int32"/>
+   <data name="CallsInFlight" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityCallsAnsweredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CallsInFlight" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityDenyingRequestsArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="DispositionMessage" inType="win:UnicodeString"/>
+   <data name="Denials" inType="win:Int32"/>
+   <data name="Accounts" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityDenialsSubsidedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityHeldRequestPendingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="Detail" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityFailedRequestArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="Detail" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityCertificateUnreadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="Detail" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityHeldCertificateDiffersArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="Detail" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="RequestAgentSignatureRefusedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="RequestId" inType="win:Int32"/>
+   <data name="HResult" inType="win:UnicodeString"/>
+   <data name="Detail" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="CertificationAuthorityAnswerClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="ClearedEventId" inType="win:Int32"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="ActiveDirectoryUnreadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+   <data name="LastRefreshedAt" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ActiveDirectoryUnreadableTooLongArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+   <data name="LastRefreshedAt" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ActiveDirectoryReadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="EnrollmentIdentityUnresolvedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="EnrollmentIdentityResolvedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="NoCertificateTemplateServableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="NoDefaultCertificateTemplateArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DefaultCertificateTemplateAmbiguousArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificateTemplates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DefaultCertificateTemplateSelectedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="PublishedTemplateNoLongerServableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="PublishedTemplateServableAgainArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+  </template>
+  <template tid="TemplateSelectionAmbiguousArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ExtendedKeyUsages" inType="win:UnicodeString"/>
+   <data name="Keys" inType="win:UnicodeString"/>
+   <data name="CertificateTemplates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="TemplateSelectionResolvedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ExtendedKeyUsages" inType="win:UnicodeString"/>
+   <data name="Keys" inType="win:UnicodeString"/>
+  </template>
+  <template tid="TemplateNoLongerAcceptsIssuedKeysArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="Keys" inType="win:UnicodeString"/>
+   <data name="CertificateCount" inType="win:UnicodeString"/>
+   <data name="Accounts" inType="win:UnicodeString"/>
+  </template>
+  <template tid="TemplateAcceptsIssuedKeysArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DiscoveryCycleStalledArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ThresholdSeconds" inType="win:Int64"/>
+  </template>
+  <template tid="DiscoveryCycleResumedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseCannotBeReachedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseCanBeReachedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseNearSizeLimitArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+  </template>
+  <template tid="DatabaseAtSizeLimitArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+  </template>
+  <template tid="DatabaseBelowSizeThresholdArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="LimitBytes" inType="win:Int64"/>
+   <data name="Percentage" inType="win:Double"/>
+  </template>
+  <template tid="DatabaseBusyArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DatabaseNoLongerBusyArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="SettingsReloadRejectedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Section" inType="win:UnicodeString"/>
+   <data name="Failures" inType="win:UnicodeString"/>
+  </template>
+  <template tid="SettingsReloadRejectionEndedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Section" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ServiceStartRefusedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Cause" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="LegacyTlsNegotiatedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Protocol" inType="win:UnicodeString"/>
+  </template>
+  <template tid="QueryTargetsExcludeDomainNameServersArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="DomainName" inType="win:UnicodeString"/>
+   <data name="NameServers" inType="win:UnicodeString"/>
+   <data name="Addresses" inType="win:UnicodeString"/>
+  </template>
+  <template tid="QueryTargetsIncludeDomainNameServersArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="DomainName" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AdministrationLibraryNotLoadedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AdministrationLibraryNotLoadedClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationChallengesOverdueArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="OverdueChallenges" inType="win:Int32"/>
+   <data name="ThresholdSeconds" inType="win:Int64"/>
+  </template>
+  <template tid="ValidationQueueUnreadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+   <data name="ThresholdSeconds" inType="win:Int64"/>
+  </template>
+  <template tid="ValidationResumedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DnsResolversNotAnsweringArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="DomainName" inType="win:UnicodeString"/>
+   <data name="ConsecutiveFailures" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DnsResolversAnsweringArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="DomainName" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationConnectionsFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ConnectionAttempts" inType="win:Int32"/>
+   <data name="ConnectedAttempts" inType="win:Int32"/>
+   <data name="FailedAttempts" inType="win:Int32"/>
+   <data name="Accounts" inType="win:Int32"/>
+   <data name="Networks" inType="win:Int32"/>
+   <data name="FailureClasses" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationConnectionsRestoredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ConnectionAttempts" inType="win:Int32"/>
+   <data name="ConnectedAttempts" inType="win:Int32"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationDnsQueriesFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="QueryAttempts" inType="win:Int32"/>
+   <data name="AnsweredAttempts" inType="win:Int32"/>
+   <data name="UnansweredAttempts" inType="win:Int32"/>
+   <data name="Accounts" inType="win:Int32"/>
+   <data name="Zones" inType="win:Int32"/>
+   <data name="FailureClasses" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationDnsQueriesRestoredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="QueryAttempts" inType="win:Int32"/>
+   <data name="AnsweredAttempts" inType="win:Int32"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationIpv6ConnectionsFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="FallbackAttempts" inType="win:Int32"/>
+   <data name="Targets" inType="win:Int32"/>
+   <data name="Accounts" inType="win:Int32"/>
+   <data name="FailureClasses" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationIpv6ConnectionsRestoredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Ipv6Connections" inType="win:Int32"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AdminEventsSuppressedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="SuppressedEvents" inType="win:Int32"/>
+   <data name="Until" inType="win:UnicodeString"/>
+   <data name="SuppressedEventIds" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AuditEventsNotWrittenArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AuditEventsWrittenAgainArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="FailedWrites" inType="win:Int64"/>
+  </template>
+  <template tid="DiagnosticLogNotWrittenArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="DiagnosticLogWrittenAgainArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="WorkUnitFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="WorkUnit" inType="win:UnicodeString"/>
+   <data name="Cycle" inType="win:UnicodeString"/>
+   <data name="ConsecutiveFailures" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="WorkUnitRecoveredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="WorkUnit" inType="win:UnicodeString"/>
+   <data name="Cycle" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateExpiringArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="PublishedTemplates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateExpiredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="PublishedTemplates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateExpiryClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateKeyUnreadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="InUseCertificateThumbprint" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateKeyReadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateStoreUnreadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentCertificateStoreReadableArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentSigningFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="RequestAgentSigningSucceededArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="RequestAgentCertificateThumbprint" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AuditChannelWrapPressureArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="UsedBytes" inType="win:Int64"/>
+   <data name="MaximumBytes" inType="win:Int64"/>
+   <data name="RetentionSeconds" inType="win:Int64"/>
+   <data name="MinimumRetentionSeconds" inType="win:Int64"/>
+  </template>
+  <template tid="AuditChannelWrapPressureClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+  </template>
+  <template tid="HttpsCertificateExpiringArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="HostName" inType="win:UnicodeString"/>
+   <data name="HttpsCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+  </template>
+  <template tid="HttpsCertificateRenewedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="HostName" inType="win:UnicodeString"/>
+   <data name="HttpsCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+  </template>
+  <template tid="HttpsCertificateExpiredArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="HostName" inType="win:UnicodeString"/>
+   <data name="HttpsCertificateThumbprint" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+  </template>
+  <template tid="UnhandledExceptionsThrownArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ExceptionType" inType="win:UnicodeString"/>
+   <data name="Operation" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="UnhandledExceptionsSubsidedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="ExceptionType" inType="win:UnicodeString"/>
+   <data name="Occurrences" inType="win:Int32"/>
+  </template>
+  <template tid="ValidationFailingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="Identifier" inType="win:UnicodeString"/>
+   <data name="ChallengeType" inType="win:UnicodeString"/>
+   <data name="ConsecutiveFailures" inType="win:Int32"/>
+   <data name="ErrorType" inType="win:UnicodeString"/>
+   <data name="ErrorDetail" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ValidationTargetRefusedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="Identifier" inType="win:UnicodeString"/>
+   <data name="ChallengeType" inType="win:UnicodeString"/>
+   <data name="ConsecutiveFailures" inType="win:Int32"/>
+   <data name="ErrorType" inType="win:UnicodeString"/>
+   <data name="ErrorDetail" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificationAuthorityDenyingArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="ConsecutiveFailures" inType="win:Int32"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="ClientFailureClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Identifier" inType="win:UnicodeString"/>
+   <data name="CertificateTemplate" inType="win:UnicodeString"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="AccountFailuresPersistArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="AccountThumbprint" inType="win:UnicodeString"/>
+   <data name="SourceAddress" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+  </template>
+  <template tid="AccountFailuresClearedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateRenewalOverdueArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="UnrenewedIdentifiers" inType="win:UnicodeString"/>
+   <data name="SuccessorSerialNumbers" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateExpiringUnrenewedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="UnrenewedIdentifiers" inType="win:UnicodeString"/>
+   <data name="SuccessorSerialNumbers" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateExpiredUnrenewedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="UnrenewedIdentifiers" inType="win:UnicodeString"/>
+   <data name="SuccessorSerialNumbers" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificateRenewalResolvedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="AccountId" inType="win:UnicodeString"/>
+   <data name="CertificationAuthority" inType="win:UnicodeString"/>
+   <data name="CertificateSerialNumber" inType="win:UnicodeString"/>
+   <data name="NotAfter" inType="win:UnicodeString"/>
+   <data name="Resolution" inType="win:UnicodeString"/>
+   <data name="SuccessorSerialNumbers" inType="win:UnicodeString"/>
+   <data name="Reason" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesRenewalOverdueArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Certificates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesExpiringUnrenewedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Certificates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesExpiredUnrenewedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Certificates" inType="win:UnicodeString"/>
+  </template>
+  <template tid="CertificatesRenewalResolvedArgs">
+   <data name="CorrelationId" inType="win:UnicodeString"/>
+   <data name="SampleIds" inType="win:UnicodeString"/>
+   <data name="Since" inType="win:UnicodeString"/>
+   <data name="Condition" inType="win:UnicodeString"/>
+   <data name="Count" inType="win:Int32"/>
+   <data name="Certificates" inType="win:UnicodeString"/>
+  </template>
+ </templates>
+</provider>
+</events>
+</instrumentation>
+<localization>
+ <resources culture="en-US">
+  <stringTable>
+   <string id="event_AccountCreated" value="Account %6 was created for key %5 by %8 (%9). Trusted Proxy %10. Correlation %1."/>
+   <string id="event_AccountDeactivated" value="Account %6 (key %5) was deactivated; %8 pending Authorizations were deactivated with it. Correlation %1."/>
+   <string id="event_AccountFailuresCleared" value="Account %5 is down to %6 Identifiers and Certificate Templates failing in a row, few enough to be written singly; the summary written since %3 has ended: %7. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_AccountFailuresPersist" value="Account %5 has failures for %8 Identifiers and Certificate Templates, each three or more times in a row, the first since %3. Ten of them are written singly; this event stands for all of them. One Account failing for many names is usually one ACME client misconfigured, or one whose host was retired: find it by the Account key thumbprint %6 and the address of its last request, %7, and fix or retire it. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_AccountKeyRolledOver" value="Account %6 rolled its key over from %8 to %5. Correlation %1."/>
+   <string id="event_ActiveDirectoryReadable" value="Active Directory was read again; it could not be read since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6103. Correlation %1."/>
+   <string id="event_ActiveDirectoryUnreadable" value="Active Directory cannot be read, since %3: %5. The view read at %6 is served. Check the domain controllers and the Enrollment Identity&apos;s access to them. See the User Guide, chapter &quot;Admin Events&quot;, event 6101. Correlation %1."/>
+   <string id="event_ActiveDirectoryUnreadableTooLong" value="Active Directory cannot be read, since %3, for longer than the discovery staleness threshold, or no view has ever been read (%6): %5. Changes to Certificate Templates and Certification Authorities are not seen, and with no view nothing is served. Check the domain controllers and the Enrollment Identity&apos;s access to them. See the User Guide, chapter &quot;Admin Events&quot;, event 6102. Correlation %1."/>
+   <string id="event_AdminEventsSuppressed" value="%5 Admin Events were suppressed between %3 and %6, because this ACME Server writes at most 60 Admin Events an hour: %7. The conditions they describe are not lost: one still active is written again once the cap allows. Read the Readiness Report and the Diagnostic Log for the current state, and see the User Guide, chapter &quot;Admin Events&quot;, section &quot;Flood control&quot;. Correlation %1."/>
+   <string id="event_AdministrationLibraryNotLoaded" value="Revocation is enabled, but the AD CS administration library (certadm.dll, part of Windows Server) cannot be loaded on this host, since %3: %5 No certificate can be revoked: revokeCert is refused with revocationUnavailable, and a certificate the ACME Server rejects itself is left for revocation by hand. Issuance is not affected. Run the ACME Server on Windows Server, or set Acme:Revocation:Enabled to false. See the User Guide, chapter &quot;Admin Events&quot;, event 6393. Correlation %1."/>
+   <string id="event_AdministrationLibraryNotLoadedCleared" value="The AD CS administration library, which could not be loaded since %3 while revocation was enabled (Admin Event 6393), no longer stops revocation: %5. Loaded means it loads now and certificates can be revoked; RevocationDisabled, that Acme:Revocation:Enabled was set to false, so it is no longer needed. See the User Guide, chapter &quot;Admin Events&quot;, event 6394. Correlation %1."/>
+   <string id="event_AuditChannelWrapPressure" value="The audit channel is full at %5 of %6 bytes and reaches back only %7 seconds, less than the %8 it is expected to, since %3: it discards Audit Events before a collector may have read them. Enlarge it from an elevated prompt with wevtutil sl TameMyCerts-ACME/Operational /ms: followed by the new size in bytes. See the User Guide, chapter &quot;Admin Events&quot;, event 6529, and chapter &quot;The audit channel&quot;. Correlation %1."/>
+   <string id="event_AuditChannelWrapPressureCleared" value="The audit channel reaches back as far as it is expected to again, or has room to spare; it had not since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6530. Correlation %1."/>
+   <string id="event_AuditEventsNotWritten" value="Audit Events cannot be written to the audit channel, since %3, and are lost: %5. Enable the channel TameMyCerts-ACME/Operational, or repair the installation. See the User Guide, chapter &quot;Admin Events&quot;, event 6501. Correlation %1."/>
+   <string id="event_AuditEventsWrittenAgain" value="Audit Events are written again; %5 writes failed since %3, and the events they carried are lost. See the User Guide, chapter &quot;Admin Events&quot;, event 6502. Correlation %1."/>
+   <string id="event_AuditWriteFailed" value="Audit Event %8 %9 could not be written and is lost: %10. The operation it described completed. Correlation %1."/>
+   <string id="event_AuthorizationFailed" value="Authorization %8 for %9 of Account key %5 failed for good after its %10 Challenge exhausted its retries: %11 %12. Correlation %1."/>
+   <string id="event_CertificateExpiredUnrenewed" value="Certificate %7 from Certification Authority %6, ordered by Account %5, expired at %8 without a later certificate covering %9; it had been due for renewal since %3. Later certificates that cover its other names: %10. A service that still presents it is failing now: issue it a new certificate. Nothing more is written about this certificate. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificateExpiringUnrenewed" value="Certificate %7 from Certification Authority %6, ordered by Account %5, expires at %8, within seven days, and has still not been renewed: no later certificate covers %9, and it was due for renewal at %3. Later certificates that cover its other names: %10. Renew it on the host that holds it now, or, if the host or the name is retired on purpose, revoke it with the reason cessationOfOperation through its ACME client. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificateIssued" value="Certificate %10 was issued by Certification Authority %2 from Certificate Template %3 (Template Revision %14) for %9 (%24 names, set hash %25) to Account key %5, requested by %17 (%18). Order %8, request %13, CSR hash %15, issuer key identifier %11, thumbprint %12, expires %16, Request Agent Certificate %19. Replaces certificate %20 of issuer key %21. Names proved by %22. Trusted Proxy %23. Correlation %1."/>
+   <string id="event_CertificateRenewalOverdue" value="Certificate %7 from Certification Authority %6, ordered by Account %5, was due for renewal at %3 and expires at %8, but no later certificate covers %9. Later certificates that cover its other names: %10. Check the ACME client on the host that holds it. If the host or the name is retired on purpose, revoke the certificate with the reason cessationOfOperation through its ACME client, which ends this condition. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificateRenewalResolved" value="Certificate %7 from Certification Authority %6, ordered by Account %5 and overdue for renewal since %3, is settled: %9. Renewed in: %10. Revocation reason: %11. Nothing is left to do. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificateRequiresManualAction" value="A certificate at Certification Authority %5 must be revoked or found by hand (%9; the ACME Server&apos;s own revocation: %10), since %3: serial number %6, request %7, Order %8. Nothing in the ACME Server accounts for it, so no client can revoke it. Run on a host with the AD CS tools: %11 See the User Guide, chapter &quot;Admin Events&quot;, event 6016. Correlation %1."/>
+   <string id="event_CertificateRevoked" value="Certificate %8 (issuer key identifier %9) issued by Certification Authority %2 from Certificate Template %3 for Order %11 was revoked with reason %13 (%12) by %14 (Account %6, key %5); the certificate was ordered by Account %15. Thumbprint %10. Relying parties learn of it at the next CRL publication. Correlation %1."/>
+   <string id="event_CertificateTemplateReachable" value="Certificate Template %5 has a Certification Authority that can be reached again, or is no longer served; no Certification Authority serving it could be reached since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6004. Correlation %1."/>
+   <string id="event_CertificateTemplateUnreachable" value="No Certification Authority serving Certificate Template %5 can be reached, since %3: %6. No certificate is issued from it until one can; finalization answers 503. Check those Certification Authorities and the network path to them. See the User Guide, chapter &quot;Admin Events&quot;, event 6003. Correlation %1."/>
+   <string id="event_CertificatesExpiredUnrenewed" value="%5 certificates this ACME Server issued expired without being renewed, the first due since %3. The 20 that expired first: %6. Nothing more is written about these certificates. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificatesExpiringUnrenewed" value="%5 certificates this ACME Server issued expire within seven days and have still not been renewed, the first due since %3. Up to 20 that expire first: %6. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificatesNoLongerShortened" value="The certificate of Certification Authority %5 no longer shortens certificates from Certificate Template %6, or the template is no longer served there; it had since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6011. Correlation %1."/>
+   <string id="event_CertificatesRenewalOverdue" value="%5 certificates this ACME Server issued became overdue for renewal in one evaluation, the first due since %3. Up to 20 that expire first: %6. So many at once usually share one cause, such as an ACME client update or a group of hosts retired without revoking their certificates. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificatesRenewalResolved" value="%5 certificates that were overdue for renewal, the first since %3, have been renewed or revoked. Up to 20 that expire first: %6. Nothing is left to do for them. The full list is in the User Guide, chapter &quot;Admin Events&quot;, section &quot;Certificates not renewed&quot;. Correlation %1."/>
+   <string id="event_CertificatesRequiringManualActionSuppressed" value="%6 more certificates at Certification Authority %5 must be revoked or found by hand between %3 and %7, beyond the 10 an hour written as event 6016. Audit Events 2001 and 2003 name each one. See the User Guide, chapter &quot;Admin Events&quot;, event 6017. Correlation %1."/>
+   <string id="event_CertificatesShortenedByCertificationAuthorityExpiry" value="The certificate of Certification Authority %5 expires at %7, sooner than Certificate Template %6 issues for plus its renewal period, since %3. Certificates from it come out shorter than the template says. Renew the Certification Authority&apos;s certificate. See the User Guide, chapter &quot;Admin Events&quot;, event 6010. Correlation %1."/>
+   <string id="event_CertificationAuthorityAcceptsRequests" value="Certification Authority %5 lets this ACME Server request certificates again, or is no longer discovered; it had refused since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6009. Correlation %1."/>
+   <string id="event_CertificationAuthorityAdministrationDenied" value="Certification Authority %2 answered and refused this ACME Server&apos;s identity its administration interface: the identity lacks &apos;Issue and Manage Certificates&apos; there, so revocation fails until that right is granted on the Certification Authority&apos;s Security tab (not &apos;Manage CA&apos;). It said: %8 Correlation %1."/>
+   <string id="event_CertificationAuthorityAdministrationUnusable" value="The administration interface of Certification Authority %2 could not be used: %8. Revocation fails there until it can; it goes over RPC on TCP port 445, which issuance does not use. Correlation %1."/>
+   <string id="event_CertificationAuthorityAdministrationUsable" value="The administration interface of Certification Authority %2 can be used again; it had been unusable since %8. Correlation %1."/>
+   <string id="event_CertificationAuthorityAnswerCleared" value="The answer Admin Event %7 reported for Certification Authority %5 and Certificate Template %6 has cleared; it happened %8 times since %3. 6064 and 6068 clear once the Certification Authority issues a certificate from the template again, the others once they have not come again for a day. Nothing is left to do unless it comes back. See the User Guide, chapter &quot;Admin Events&quot;, event 6069. Correlation %1."/>
+   <string id="event_CertificationAuthorityCallHung" value="Certification Authority %5 is not answering: %6 of the %7 calls this ACME Server has in flight to it have waited more than 5 minutes for an answer, the oldest since %3. A round trip takes seconds, so this Certification Authority is hung, not busy. Each hung call holds one of the 4 places this ACME Server allows it, and with all 4 held no certificate is issued, retrieved or revoked there. Check the Certification Authority&apos;s service (certsvc), its policy and exit modules and its database, and restart the service if it does not recover. See the User Guide, chapter &quot;Admin Events&quot;, event 6060. Correlation %1."/>
+   <string id="event_CertificationAuthorityCallsAnswered" value="Certification Authority %5 answers again: no call to it has waited more than 5 minutes, and %6 are in flight. Calls had been hanging since %3 (Admin Event 6060). See the User Guide, chapter &quot;Admin Events&quot;, event 6061. Correlation %1."/>
+   <string id="event_CertificationAuthorityCanBeReached" value="Certification Authority %5 can be reached again; it had been unreachable since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6002. Correlation %1."/>
+   <string id="event_CertificationAuthorityCannotBeReached" value="Certification Authority %5 cannot be reached, since %3: %6. Submissions for the Certificate Templates it serves go to another Certification Authority serving them, or fail. Check the Certification Authority&apos;s service and the network path from this host (DCOM, TCP 135 and the dynamic RPC ports). See the User Guide, chapter &quot;Admin Events&quot;, event 6001. Correlation %1."/>
+   <string id="event_CertificationAuthorityCertificateUnreadable" value="The certificate Certification Authority %5 issued for request %7 from Certificate Template %6 could not be read (%8: %9), %10 times since %3. It exists there and was not delivered: look at it in the Certification Authority&apos;s console, revoke it, and check the template and any policy or exit module that changes what is issued. Sample Orders: %2. See the User Guide, chapter &quot;Admin Events&quot;, event 6066. Correlation %1."/>
+   <string id="event_CertificationAuthorityDenialsSubsided" value="Certification Authority %5 no longer denies requests from Certificate Template %6 with disposition %7 as broadly: the last hour holds too few such denials. They had begun at %3 (Admin Event 6062). See the User Guide, chapter &quot;Admin Events&quot;, event 6063. Correlation %1."/>
+   <string id="event_CertificationAuthorityDenied" value="Certification Authority %2 denied request %10 (disposition %12) from Certificate Template %3 for %9 (%14 names, set hash %15), Order %8 of Account key %5: %13. CSR hash %11. Correlation %1."/>
+   <string id="event_CertificationAuthorityDenying" value="Certification Authority %8 has denied the requests of Account %5 for Certificate Template %9 %10 times in a row since %3; the last time it said: %11 The ACME client behind it is not getting its certificate. Read the reason in the Certification Authority&apos;s Failed Requests and in its policy module, then fix the request or the template. The Account key thumbprint is %6, and its last request came from %7; the condition clears with the next certificate issued to the Account from that template. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_CertificationAuthorityDenyingRequests" value="Certification Authority %5 is denying requests from Certificate Template %6 with disposition %7: %9 denials for %10 Accounts in the last hour, since %3. Its latest words: %8. Denials this broad, or with this disposition, are the doing of the Certification Authority or the template, not of the clients. Read the Certification Authority&apos;s Application log, where it writes event 53 with the reason for each denial, and check what changed on the template, the Certification Authority or its policy module. Sample Orders: %2; each denial is Audit Event 2002. See the User Guide, chapter &quot;Admin Events&quot;, event 6062. Correlation %1."/>
+   <string id="event_CertificationAuthorityFailedRequest" value="Certification Authority %5 failed request %7 from Certificate Template %6 (%8: %9), %10 times since %3. The Orders failed. A failed request is an error inside the Certification Authority, its policy module or an exit module, not a denial: read the Certification Authority&apos;s Application log for the request, and its Failed Requests in the console. Sample Orders: %2. See the User Guide, chapter &quot;Admin Events&quot;, event 6065. Correlation %1."/>
+   <string id="event_CertificationAuthorityHeldCertificateDiffers" value="Certification Authority %5 holds another certificate under request %7 (Certificate Template %6) than the one this ACME Server issued: %9 This happened %10 times since %3, and the certificate was not delivered. The request identifier now names another request: the Certification Authority&apos;s database was restored or replaced, or another Certification Authority answers to its name. Check which Certification Authority answers there and that its database is the one that issued. Sample Orders: %2. See the User Guide, chapter &quot;Admin Events&quot;, event 6067. Correlation %1."/>
+   <string id="event_CertificationAuthorityHeldRequestPending" value="Certification Authority %5 held request %7 from Certificate Template %6 for manager approval instead of issuing it (%8: %9), %10 times since %3. The Orders failed. Clear &quot;CA certificate manager approval&quot; on the template&apos;s Issuance Requirements tab, or set the policy module to issue automatically, and deny the pending requests left behind: each is Audit Event 2006. Sample Orders: %2. See the User Guide, chapter &quot;Admin Events&quot;, event 6064. Correlation %1."/>
+   <string id="event_CertificationAuthorityNameNoLongerShared" value="The name %5 is no longer shared by two Certification Authorities; it was since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6015. Correlation %1."/>
+   <string id="event_CertificationAuthorityNameShared" value="AD CS enumerates Certification Authorities %6 under the one name %5, since %3, so no submission is addressed by it, lest one be sent another&apos;s requests. Rename or remove one of them. See the User Guide, chapter &quot;Admin Events&quot;, event 6014. Correlation %1."/>
+   <string id="event_CertificationAuthorityReachable" value="Certification Authority %2 can be reached again; it had been unreachable since %8. Correlation %1."/>
+   <string id="event_CertificationAuthorityRefusesRequests" value="Certification Authority %5 does not let this ACME Server request certificates, since %3: %6. None of its Certificate Templates is served there. If it is not meant to be in maintenance, grant the Enrollment Identity &apos;Request Certificates&apos; on the Certification Authority&apos;s Security tab. See the User Guide, chapter &quot;Admin Events&quot;, event 6008. Correlation %1."/>
+   <string id="event_CertificationAuthorityRevocationFailed" value="Revocation of certificate %8 (issuer key identifier %9) issued by Certification Authority %2 from Certificate Template %3 for Order %11 failed at the Certification Authority: %17 (%16). It was requested with reason %13 (%12) by %14 (Account %6, key %5); the certificate was ordered by Account %15. The certificate is still valid; revoke it at the Certification Authority or ask the client to try again. Thumbprint %10. Correlation %1."/>
+   <string id="event_CertificationAuthorityUnreachable" value="Certification Authority %2 could not be reached: %8. A submission for a Certificate Template it publishes goes to another Certification Authority publishing the same Certificate Template, or fails, until it is back. Correlation %1."/>
+   <string id="event_ClientFailureCleared" value="The failures of Account %5 for Identifier %6, Certificate Template %7, since %3 have ended: %8. Succeeded means the client succeeded again; NoLongerSeen, that it has not failed for 30 days, so check that its host was retired on purpose; AccountDeactivated, that the client retired its Account. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_ConfigurationReloadRejected" value="The settings file changed, and section %8 was rejected, so its previous values stay in force until it is corrected: %9 Correlation %1."/>
+   <string id="event_ConfigurationReloaded" value="The configuration was reloaded. Changes: %8. Correlation %1."/>
+   <string id="event_DatabaseAtSizeLimit" value="The database is at its size limit, since %3: %5 of %6 bytes in use (%7%%). Order and Account creation are refused. Free space or raise the limit. See the User Guide, chapter &quot;Admin Events&quot;, event 6204. Correlation %1."/>
+   <string id="event_DatabaseBelowSizeThreshold" value="The database is below the warning fraction of its size limit again: %5 of %6 bytes in use (%7%%); it was past it since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6205. Correlation %1."/>
+   <string id="event_DatabaseBusy" value="The database has been busy since %3: %5 requests, Validation attempts or background work units failed on it, none a minute after the one before, and were answered 503 or retried. The last: %6. Look for blocking on the SQL Server instance, and size the connection pool and the instance for the load. See the User Guide, chapter &quot;Admin Events&quot;, event 6206. Correlation %1."/>
+   <string id="event_DatabaseCanBeReached" value="The database can be reached again; it could not since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6202. Correlation %1."/>
+   <string id="event_DatabaseCannotBeReached" value="The database cannot be reached, since %3: %5. Nothing the ACME Server does works without it. Check the SQL Server instance, the network path to it, and the identity&apos;s login. See the User Guide, chapter &quot;Admin Events&quot;, event 6201. Correlation %1."/>
+   <string id="event_DatabaseCapacityFull" value="The database has reached its size limit: %8 of %9 bytes in use (%10%%). Order and Account creation are refused until the retention sweep or an administrator frees space; revocation, certificate retrieval and renewal information keep working. Correlation %1."/>
+   <string id="event_DatabaseCapacityRestored" value="The database is below its size limit again: %8 of %9 bytes in use (%10%%); it had been at the limit since %11. Order and Account creation are accepted again. Correlation %1."/>
+   <string id="event_DatabaseCapacityWarning" value="The database is at %10%% of its size limit: %8 of %9 bytes in use. At the limit, Order and Account creation will be refused. Correlation %1."/>
+   <string id="event_DatabaseNearSizeLimit" value="The database is at %7%% of its size limit, since %3: %5 of %6 bytes in use. At the limit, Order and Account creation are refused. Shorten retention or raise the limit. See the User Guide, chapter &quot;Admin Events&quot;, event 6203. Correlation %1."/>
+   <string id="event_DatabaseNoLongerBusy" value="The database is no longer busy: a minute has passed without a failure on it. It was busy since %3, and %5 failures were counted. See the User Guide, chapter &quot;Admin Events&quot;, event 6207. Correlation %1."/>
+   <string id="event_DatabaseReachable" value="The database can be reached again; it had been unreachable since %8. Correlation %1."/>
+   <string id="event_DatabaseUnreachable" value="The database could not be reached: %8. Nothing the ACME Server does works without it, and the Readiness Endpoint reports it unhealthy until it is back. Correlation %1."/>
+   <string id="event_DefaultCertificateTemplateAmbiguous" value="Certificate Templates %5 tie for a request for Server Authentication that names no profile, since %3, so such a request is refused. Name one on the other&apos;s Superseded Templates tab, or change the usages or the key of one. See the User Guide, chapter &quot;Admin Events&quot;, event 6108. Correlation %1."/>
+   <string id="event_DefaultCertificateTemplateSelected" value="A Certificate Template is chosen again for a request for Server Authentication that names no profile; none was since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6109. Correlation %1."/>
+   <string id="event_DiagnosticLogNotWritten" value="The Diagnostic Log cannot be written, or its directory cannot be listed, since %3: %5 Grant the Enrollment Identity Modify and List folder contents on the directory. See the User Guide, chapter &quot;Admin Events&quot;, event 6503. Correlation %1."/>
+   <string id="event_DiagnosticLogWrittenAgain" value="The Diagnostic Log is written again; it could not be since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6504. Correlation %1."/>
+   <string id="event_DiscoveryCycleResumed" value="The discovery cycle has completed a probe round again; it had completed none since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6121. Correlation %1."/>
+   <string id="event_DiscoveryCycleStalled" value="The discovery cycle has completed no probe round since %3, longer than %5 seconds: something holds it, so neither Active Directory nor the Certification Authorities are being read, and what this ACME Server serves no longer follows them. Look for a hung domain controller or Certification Authority in the Diagnostic Log, and recycle the application pool if nothing finishes. See the User Guide, chapter &quot;Admin Events&quot;, event 6120. Correlation %1."/>
+   <string id="event_DnsResolversAnswering" value="This host&apos;s DNS resolvers answer a query for %5 again; they had not answered since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6424. Correlation %1."/>
+   <string id="event_DnsResolversNotAnswering" value="This host&apos;s DNS resolvers have given no usable answer to a query for %5 on %6 probes in a row, since %3: %7 Every dns-01 and dns-persist-01 Validation, and every http-01 and tls-alpn-01 Validation of a name, fails until they do. Check the DNS servers this host is configured with and the path to them. See the User Guide, chapter &quot;Admin Events&quot;, event 6423. Correlation %1."/>
+   <string id="event_DormantAccountDeleted" value="Account %6 (key %5), registered %8 and last seen %9, held no Issuance Record and no Order and was deleted as a Dormant Account. Its URL is not served again. Correlation %1."/>
+   <string id="event_DuplicateCertificateRefused" value="An Order of Account %6 (key %5) for %8 (%13 names, set hash %14) was refused: certificates for exactly these Identifiers were already issued as often as the duplicate certificate limit allows. Requested from %9 by %10; the client was told to retry after %11 seconds. Trusted Proxy %12. Correlation %1."/>
+   <string id="event_EnrollmentIdentityResolved" value="The directory says again who this ACME Server is bound as, which the Readiness Report names; it could not since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6105. Correlation %1."/>
+   <string id="event_EnrollmentIdentityUnresolved" value="The directory cannot say who this ACME Server is bound as, since %3: %5. The Enroll permission is checked against the process token instead, so under the Application Pool Identity a template granting Enroll to the machine account is not served. See the User Guide, chapter &quot;Admin Events&quot;, event 6104. Correlation %1."/>
+   <string id="event_HttpsCertificateExpired" value="The certificate the HTTPS binding presents for %5, %6, expired at %7; it was within 30 days of its expiry since %3. Every ACME client is refused, and autoenrollment cannot renew an expired certificate. Enroll a new certificate and bind it now. See the User Guide, chapter &quot;Admin Events&quot;, event 6533. Correlation %1."/>
+   <string id="event_HttpsCertificateExpiring" value="The certificate the HTTPS binding presents for %5, %6, expires at %7, within 30 days since %3. Every ACME client is refused once it has expired, and autoenrollment cannot renew an expired certificate. Check its renewal and the binding. See the User Guide, chapter &quot;Admin Events&quot;, event 6531. Correlation %1."/>
+   <string id="event_HttpsCertificateRenewed" value="The HTTPS binding for %5 presents certificate %6, which expires at %7, so the certificate within 30 days of its expiry, or expired, since %3 is no longer reported: another certificate is bound, or the clock was set back. If %6 expires within 30 days itself, event 6531 names it; otherwise nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6532. Correlation %1."/>
+   <string id="event_IssuedCertificateVerificationFailed" value="Certificate %10 issued by Certification Authority %2 from Certificate Template %3 (request %12) for Order %8 does not match what was ordered: %14. Revocation: %15. Ordered %9 (%17 names, set hash %18) by Account key %5; issuer key identifier %11, CSR hash %13. Revocation failure reason: %16. This is a configuration fault at the Certification Authority. Correlation %1."/>
+   <string id="event_IssuingCertificationAuthorityIsRoot" value="Certification Authority %5 is a root issuing certificates directly, since %3: a single-tier PKI, which is supported, but discouraged. Its private key is online, and it cannot be revoked without replacing the root every relying party trusts. Issue from a subordinate Certification Authority under an offline root. See the User Guide, chapter &quot;Admin Events&quot;, event 6012. Correlation %1."/>
+   <string id="event_IssuingCertificationAuthorityNoLongerRoot" value="Certification Authority %5 is no longer a root issuing certificates directly, or is no longer discovered; it was since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6013. Correlation %1."/>
+   <string id="event_LegacyTlsNegotiated" value="A request arrived over the legacy TLS protocol %5 at %3, so this host&apos;s HTTPS binding accepts TLS 1.0 or 1.1. The ACME Server refused the request, but the handshake should never have succeeded. On Windows Server 2022 and 2025, set Disable Legacy TLS on the HTTPS binding; on Windows Server 2019, turn TLS 1.0 and TLS 1.1 off for the Server role in the host-wide Schannel protocol keys and restart the host. Written once per start of the ACME Server. See the User Guide, chapter &quot;Admin Events&quot;, event 6390, and chapter &quot;The security boundary&quot;, section &quot;The HTTPS binding and TLS&quot;. Correlation %1."/>
+   <string id="event_NoCertificateTemplateServable" value="No Certificate Template is Servable, since %3, so the ACME directory offers no profile and is refused with 503. The Readiness Report names each template&apos;s defect under discovery.certificateTemplates. See the User Guide, chapter &quot;Admin Events&quot;, event 6106. Correlation %1."/>
+   <string id="event_NoDefaultCertificateTemplate" value="No Certificate Template is chosen for a request for Server Authentication, since %3: every client that names no profile is refused. Publish a template that offers exactly Server Authentication. See the User Guide, chapter &quot;Admin Events&quot;, event 6107. Correlation %1."/>
+   <string id="event_PublishedTemplateNoLongerServable" value="Certificate Template %6 is no longer served by Certification Authority %5, since %3: %7. Clients using it there are refused. The Readiness Report says what to change. See the User Guide, chapter &quot;Admin Events&quot;, event 6110. Correlation %1."/>
+   <string id="event_PublishedTemplateNotServable" value="Certificate Template %3 on Certification Authority %2 ceased to be Servable: %8. Clients can no longer obtain certificates from it. Correlation %1."/>
+   <string id="event_PublishedTemplateServable" value="Certificate Template %3 on Certification Authority %2 became Servable (Template Revision %8): clients can now obtain certificates from it. Correlation %1."/>
+   <string id="event_PublishedTemplateServableAgain" value="Certificate Template %6 is served by Certification Authority %5 again, or no longer published there; it was not served since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6111. Correlation %1."/>
+   <string id="event_QueryTargetsExcludeDomainNameServers" value="The Query Targets exclude every address of the name servers of the domain %5, since %3: %7 (%6). With Active Directory-integrated DNS these are the domain controllers, the authoritative name servers of every internal zone, so dns-01 fails for all of them. Remove the range that covers them from Acme:Validation:DeniedQueryTargets, or add it to Acme:Validation:PermittedQueryTargets; keep a range meant to keep Validation off these hosts in the Connection Target settings. See the User Guide, chapter &quot;Admin Events&quot;, event 6391. Correlation %1."/>
+   <string id="event_QueryTargetsIncludeDomainNameServers" value="The Query Targets include a name server of the domain %5 again; they had excluded all of them since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6392. Correlation %1."/>
+   <string id="event_RequestAgentCertificateExpired" value="Request Agent Certificate %5 expired at %6 and no other certificate signs in its place for %7: those Certificate Templates are not served. Enroll a replacement and make sure this ACME Server&apos;s identity can read its private key. Inside the warning window since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6521. Correlation %1."/>
+   <string id="event_RequestAgentCertificateExpiring" value="Request Agent Certificate %5 expires at %6, and it signs for %7. Every Order for those Certificate Templates fails once it has expired. Enroll its replacement and make sure this ACME Server&apos;s identity can read the new private key. Inside the warning window since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6520. Correlation %1."/>
+   <string id="event_RequestAgentCertificateExpiryCleared" value="Request Agent Certificate %5, near or past its expiry since %3, is no longer a concern: a replacement signs in its place, no template requires its signature any more, or the warning window was shortened. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6522. Correlation %1."/>
+   <string id="event_RequestAgentCertificateKeyReadable" value="Request Agent Certificate %5, passed over since %3, is no longer: its private key can be read, or it is gone from the store. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6524. Correlation %1."/>
+   <string id="event_RequestAgentCertificateKeyUnreadable" value="Request Agent Certificate %5 is newer than %6, which still signs, and is passed over since %3 because this ACME Server&apos;s identity cannot read its private key. An autoenrolled renewal rebuilds the key&apos;s permissions from the Certificate Template: grant the identity Read on the key, or set the permissions on the template that issues it, before %6 expires. See the User Guide, chapter &quot;Admin Events&quot;, event 6523. Correlation %1."/>
+   <string id="event_RequestAgentCertificateStoreReadable" value="The local machine&apos;s certificate store can be read again, or no Certificate Template requires an authorized signature any more; it could not be read since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6526. Correlation %1."/>
+   <string id="event_RequestAgentCertificateStoreUnreadable" value="The local machine&apos;s certificate store could not be read since %3: %5 No Request Agent Certificate is available, so the Certificate Templates that require an authorized signature are not served. Check the store&apos;s permissions for this ACME Server&apos;s identity. See the User Guide, chapter &quot;Admin Events&quot;, event 6525. Correlation %1."/>
+   <string id="event_RequestAgentSignatureRefused" value="Certification Authority %5 refused the Request Agent Signature on request %7 from Certificate Template %6 (%8), %10 times since %3: %9 The ACME Server signs, not the client, so the template&apos;s Issuance Requirements or the Request Agent Certificate need fixing, as that says. Sample Orders: %2. See the User Guide, chapter &quot;Admin Events&quot;, event 6068. Correlation %1."/>
+   <string id="event_RequestAgentSigningFailing" value="Request Agent Certificate %5 could not sign a request since %3: %6 Orders for the Certificate Templates it signs for are not finalized until it can, or until discovery picks up a replacement. Check that the certificate is still in the store and that this ACME Server&apos;s identity can use its private key. See the User Guide, chapter &quot;Admin Events&quot;, event 6527. Correlation %1."/>
+   <string id="event_RequestAgentSigningSucceeded" value="Request Agent Certificate %5 has signed a request again, or discovery no longer selects it for any Certificate Template; it had failed to sign since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6528. Correlation %1."/>
+   <string id="event_RequestHeldPending" value="Certification Authority %2 held request %10 from Certificate Template %3 for manager approval instead of issuing it: %12. Order %8 for %9 (%13 names, set hash %14) of Account key %5 failed, and the request remains pending at the Certification Authority. Deny it there (certutil -deny %10), since approving it would issue a certificate no Issuance Record accounts for, which cannot be revoked through ACME. CSR hash %11. Correlation %1."/>
+   <string id="event_RevocationPathBlocked" value="Revocation at Certification Authority %5 fails, since %3: its administration interface could not be used: %6. Revocation goes over RPC on named pipes, TCP port 445, which issuance does not use: open it from this host to the Certification Authority, or turn revocation off. See the User Guide, chapter &quot;Admin Events&quot;, event 6005. Correlation %1."/>
+   <string id="event_RevocationPermissionMissing" value="Revocation at Certification Authority %5 fails, since %3: it refused this ACME Server&apos;s identity its administration interface: %6. Grant the Enrollment Identity &apos;Issue and Manage Certificates&apos; on the Certification Authority&apos;s Security tab (not &apos;Manage CA&apos;), or turn revocation off. See the User Guide, chapter &quot;Admin Events&quot;, event 6006. Correlation %1."/>
+   <string id="event_RevocationRefused" value="Revocation of certificate %8 (issuer key identifier %9, thumbprint %10) was refused: %12. Requested with key %11 (Account key %5). Correlation %1."/>
+   <string id="event_RevocationUsable" value="Revocation at Certification Authority %5 works again, or is no longer probed; it had failed since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6007. Correlation %1."/>
+   <string id="event_ServiceStartRefused" value="The ACME Server refused to start at %3 (%5): %6 Correct the cause and start it again; the Diagnostic Log has the details. See the User Guide, chapter &quot;Admin Events&quot;, event 6303. Correlation %1."/>
+   <string id="event_ServiceStarted" value="The ACME Server %8 started on %9, serving %11 Published Templates. Configuration: %10. Correlation %1."/>
+   <string id="event_ServiceStopped" value="The ACME Server stopped. Correlation %1."/>
+   <string id="event_SettingsReloadRejected" value="An edit of the settings file was rejected for section %5, since %3, and its previous values are in force: %6 The file still holds the rejected value, which refuses the next start: correct it now. See the User Guide, chapter &quot;Admin Events&quot;, event 6301. Correlation %1."/>
+   <string id="event_SettingsReloadRejectionEnded" value="The rejection of section %5, standing since %3, no longer stands: the section was reloaded and accepted, or rejected for another reason, which its own event names. See the User Guide, chapter &quot;Admin Events&quot;, event 6302. Correlation %1."/>
+   <string id="event_SubmissionOrphaned" value="A request submitted to Certification Authority %2 (Certificate Template %3) at %12 for Order %8 (%9; %14 names, set hash %15) of Account key %5 has no Issuance Record, detected %13. It cannot be revoked through ACME: find it at the Certification Authority by CSR hash %10 (serial number %11, when known) and revoke it by hand. Correlation %1."/>
+   <string id="event_TemplateAcceptsIssuedKeys" value="No unexpired certificate issued from Certificate Template %5 holds a key the template refuses any longer; some did since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6115. Correlation %1."/>
+   <string id="event_TemplateNoLongerAcceptsIssuedKeys" value="Certificate Template %5 no longer accepts %6, since %3, and %7 unexpired certificates issued from it to %8 Accounts hold such a key, sample Accounts %2. A client that renews with its key, as one that reuses its key does, is refused, and renewal information does not advise it to renew. Reconfigure those clients for a key the template accepts, or restore the template&apos;s key settings and move the clients with a successor. See the User Guide, chapter &quot;Admin Events&quot;, event 6114. Correlation %1."/>
+   <string id="event_TemplateSelectionAmbiguous" value="A client that names no profile and asks for %5 with %6 is refused, since %3: Certificate Templates %7 tie for it. Name one on the other&apos;s Superseded Templates tab, or change the usages or the key of one of them. See the User Guide, chapter &quot;Admin Events&quot;, event 6112. Correlation %1."/>
+   <string id="event_TemplateSelectionResolved" value="Certificate Templates no longer tie for a client that names no profile and asks for %5 with %6; they did since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6113. Correlation %1."/>
+   <string id="event_UnhandledExceptionsSubsided" value="A day has passed without another exception nothing handled of type %5, which event 6590 reported since %3; %6 more occurred after the last event 6590 was written. Nothing is left to do but report the defect, if that is not done yet. See the User Guide, chapter &quot;Admin Events&quot;, event 6591. Correlation %1."/>
+   <string id="event_UnhandledExceptionsThrown" value="The ACME Server failed with an exception nothing handled, %5, in a %6: %7 times since %3. A request was answered 500 serverInternal, or a Validation attempt failed, through no fault of the client. This is a defect: report it with the correlation ID %1, whose Diagnostic Log lines carry the exception. Written at most once a day for each exception type, and cleared by event 6591 once a day passes without one. See the User Guide, chapter &quot;Admin Events&quot;, event 6590."/>
+   <string id="event_ValidationChallengesOverdue" value="%5 Challenges have been due for an attempt for longer than %6 seconds, the oldest since %3: the Validation engine is not attempting them, so Orders are not becoming ready. Authorizations: %2. Read the Readiness Report&apos;s validation member and the Diagnostic Log; a backlog left while the ACME Server was stopped clears once it is worked off. See the User Guide, chapter &quot;Admin Events&quot;, event 6420. Correlation %1."/>
+   <string id="event_ValidationConnectionsFailing" value="Validation cannot connect out from this ACME Server: since %3, %7 of the %5 attempts in the last 15 minutes to connect to a Connection Target on TCP port 80 or 443 went unanswered or were refused (%10), for %8 Accounts and to %9 networks, and only %6 connected. Failures this broad are rarely the clients&apos; own. The possible causes lie between this host and the clients&apos; hosts: a firewall that drops or rejects the connections, on this host or in the network, a route that is missing or wrong, or networks this host cannot reach. Check that this host may open outbound connections to TCP ports 80 and 443 of any address: the host firewall, the network firewalls and the routes. Validation never goes through a proxy, so a proxy that lets this host browse proves nothing. Sample Authorizations: %2. Each attempt is in the Diagnostic Log at Information, category TameMyCerts.Acme.Validation. See the User Guide, chapter &quot;Admin Events&quot;, event 6440. Correlation %1."/>
+   <string id="event_ValidationConnectionsRestored" value="Validation&apos;s connections out from this ACME Server, failing since %3 (Admin Event 6440), have ended: %7. Recovered means %6 of the %5 attempts in the last 15 minutes to connect to a Connection Target connected; NothingMeasured, that no Validation tried to connect to one for 15 minutes, so nothing shows whether connections would be made now: if 6440 is raised again once Validation tries, the cause remains. See the User Guide, chapter &quot;Admin Events&quot;, event 6441. Correlation %1."/>
+   <string id="event_ValidationDnsQueriesFailing" value="Validation cannot query authoritative name servers from this ACME Server: since %3, %7 of the %5 dns-01 and dns-persist-01 attempts in the last 15 minutes got no answer from any authoritative name server they asked (%10), for %8 Accounts and %9 zones, and only %6 were answered. These queries go to name servers anywhere over TCP port 53, not to this host&apos;s own resolvers, which may well answer. Check that this host may open outbound connections to TCP port 53 of any address: the host firewall, the network firewalls and the routes. Validation never goes through a proxy. Sample Authorizations: %2. Each attempt is in the Diagnostic Log at Information, category TameMyCerts.Acme.Validation. See the User Guide, chapter &quot;Admin Events&quot;, event 6442. Correlation %1."/>
+   <string id="event_ValidationDnsQueriesRestored" value="Validation&apos;s queries to authoritative name servers, going unanswered since %3 (Admin Event 6442), have ended: %7. Recovered means %6 of the %5 attempts in the last 15 minutes that asked one were answered; NothingMeasured, that no Validation asked one for 15 minutes, so nothing shows whether they would answer now: if 6442 is raised again once Validation asks, the cause remains. See the User Guide, chapter &quot;Admin Events&quot;, event 6443. Correlation %1."/>
+   <string id="event_ValidationFailing" value="Account %5 has failed to prove control of %8 %10 times in a row since %3, the last time over %9: %12 (%11). The ACME client behind it is not getting its certificate. Find its host by the Account key thumbprint %6 and the address of its last request, %7, and fix the client, or the name&apos;s DNS records, web server or firewall; the condition clears with its next success. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_ValidationIpv6ConnectionsFailing" value="Validation cannot connect out from this ACME Server over IPv6: since %3, %5 attempts in the last 15 minutes to %6 hosts with both IPv6 and IPv4 addresses, for %7 Accounts, connected over IPv4 only after their IPv6 connection failed (%8), and no connection over IPv6 was made. Each such attempt waits up to 10 seconds for IPv6 first. Check this host&apos;s IPv6 egress: its IPv6 address and default route, and that the host firewall and the network firewalls let outbound TCP ports 80 and 443 through over IPv6 as they do over IPv4. Validation never goes through a proxy. Sample Authorizations: %2. Each attempt is in the Diagnostic Log at Information, category TameMyCerts.Acme.Validation. See the User Guide, chapter &quot;Admin Events&quot;, event 6444. Correlation %1."/>
+   <string id="event_ValidationIpv6ConnectionsRestored" value="Validation&apos;s IPv6 connections out from this ACME Server, failing since %3 (Admin Event 6444), have ended: %6. Recovered means %5 attempts in the last 15 minutes connected over IPv6; NothingMeasured, that no Validation tried an IPv6 address for 15 minutes, so nothing shows whether IPv6 connections would be made now: if 6444 is raised again once Validation tries one, the cause remains. See the User Guide, chapter &quot;Admin Events&quot;, event 6445. Correlation %1."/>
+   <string id="event_ValidationQueueUnreadable" value="The Validation queue could not be read since %3, longer than %6 seconds, so no Challenge is being attempted: %5 Check the database&apos;s reachability and the Diagnostic Log. See the User Guide, chapter &quot;Admin Events&quot;, event 6421. Correlation %1."/>
+   <string id="event_ValidationResumed" value="The Validation engine attempts Challenges in time again; it had been stalled since %3. Nothing is left to do. See the User Guide, chapter &quot;Admin Events&quot;, event 6422. Correlation %1."/>
+   <string id="event_ValidationTargetRefused" value="Account %5 has failed to prove control of %8 %10 times in a row since %3, the last time over %9 because this ACME Server&apos;s address policy does not let Validation reach where the name leads: %12 Correct the name&apos;s DNS records, or the Acme:Validation address lists if this ACME Server should validate against that address. The Account key thumbprint is %6, and its last request came from %7; the condition clears with its next success. See the User Guide, chapter &quot;Admin Events&quot;, section &quot;Clients that keep failing&quot;. Correlation %1."/>
+   <string id="event_WorkUnitFailing" value="The %6 work unit %5 has failed on %7 consecutive attempts, since %3: %8. The Diagnostic Log has each failure with its exception. See the User Guide, chapter &quot;Admin Events&quot;, event 6505. Correlation %1."/>
+   <string id="event_WorkUnitRecovered" value="The %6 work unit %5 ran and succeeded; it had failed since %3. See the User Guide, chapter &quot;Admin Events&quot;, event 6506. Correlation %1."/>
+   <string id="keyword_Account" value="Account"/>
+   <string id="keyword_ActiveDirectory" value="ActiveDirectory"/>
+   <string id="keyword_CertificatesAndClients" value="CertificatesAndClients"/>
+   <string id="keyword_CertificationAuthority" value="CertificationAuthority"/>
+   <string id="keyword_Configuration" value="Configuration"/>
+   <string id="keyword_ConfigurationAndStartup" value="ConfigurationAndStartup"/>
+   <string id="keyword_Database" value="Database"/>
+   <string id="keyword_Issuance" value="Issuance"/>
+   <string id="keyword_Revocation" value="Revocation"/>
+   <string id="keyword_Service" value="Service"/>
+   <string id="keyword_SinksAndCertificates" value="SinksAndCertificates"/>
+   <string id="keyword_Validation" value="Validation"/>
+   <string id="task_Account" value="Account"/>
+   <string id="task_ActiveDirectory" value="ActiveDirectory"/>
+   <string id="task_CertificatesAndClients" value="CertificatesAndClients"/>
+   <string id="task_CertificationAuthority" value="CertificationAuthority"/>
+   <string id="task_Configuration" value="Configuration"/>
+   <string id="task_ConfigurationAndStartup" value="ConfigurationAndStartup"/>
+   <string id="task_Database" value="Database"/>
+   <string id="task_EventSourceMessage" value="EventSourceMessage"/>
+   <string id="task_Issuance" value="Issuance"/>
+   <string id="task_Revocation" value="Revocation"/>
+   <string id="task_Service" value="Service"/>
+   <string id="task_SinksAndCertificates" value="SinksAndCertificates"/>
+   <string id="task_Validation" value="Validation"/>
+  </stringTable>
+ </resources>
+</localization>
+</instrumentationManifest>

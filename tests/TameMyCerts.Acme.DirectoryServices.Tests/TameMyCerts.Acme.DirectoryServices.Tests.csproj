@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TameMyCerts.Acme.DirectoryServices\TameMyCerts.Acme.DirectoryServices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Seeded mutation of a parser's input is one piece of code for every suite. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutation.cs" Link="Mutations\Mutation.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationFindings.cs" Link="Mutations\MutationFindings.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\MutationRun.cs" Link="Mutations\MutationRun.cs" />
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Mutations\Mutator.cs" Link="Mutations\Mutator.cs" />
+  </ItemGroup>
+
+</Project>

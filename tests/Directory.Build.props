@@ -1,0 +1,52 @@
+<Project>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <!--
+      Test classes and methods are not an API: no XML documentation is required of them (CS1591),
+      and their names are sentences with underscores (CA1707, docs/conventions/csharp.md).
+    -->
+    <NoWarn>$(NoWarn);CS1591;CA1707</NoWarn>
+    <!--
+      #1622: the whole security category is for what ships. Tests build hostile input on purpose, so
+      they keep the security rules of AnalysisLevel as before: an empty AnalysisLevelSecurity falls
+      back to AnalysisLevel, whose '-recommended' suffix sets the mode.
+    -->
+    <AnalysisLevelSecurity></AnalysisLevelSecurity>
+    <AnalysisModeSecurity>Default</AnalysisModeSecurity>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    For build/Measure-Coverage.ps1 (#1561). Coverlet looks for an assembly that a module references
+    only in the module's own directory and in its own runtime, which is not ASP.NET Core's. What it
+    cannot find there it looks for by reading every *.deps.json in the directory again, and it keeps
+    nothing of what it read. Writing a module that has [LoggerMessage] attributes needs their
+    LogLevel, which only ASP.NET Core's shared framework holds for these tests, so instrumenting the
+    server did that some 300 times: most of a minute beside the server's tests, twice that beside
+    the load driver's eleven deps.json files, and past the twenty-minute limit on a busy runner. The
+    reference assembly beside the tests answers the first look. The runtime still loads the shared
+    framework's own, since the tests' deps.json does not name this file.
+  -->
+  <Target Name="CopyLoggingAbstractionsForCoverlet" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_LoggingAbstractionsFromFramework Include="@(ReferencePath)"
+        Condition="'%(Filename)' == 'Microsoft.Extensions.Logging.Abstractions' and '%(ReferencePath.FrameworkReferenceName)' == 'Microsoft.AspNetCore.App'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_LoggingAbstractionsFromFramework)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+
+</Project>

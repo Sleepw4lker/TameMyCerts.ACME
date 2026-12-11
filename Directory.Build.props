@@ -1,0 +1,151 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <!--
+      #1622: the analyzers' whole security category, as errors, for everything that ships. A finding is
+      fixed, or suppressed at its site with [SuppressMessage("Security", ...)] and a Justification;
+      SecurityAnalysisTests in the fast suite fails on any other way of switching a security rule off
+      under src/ (ADR 0032). tests/Directory.Build.props
+      sets it back: tests build hostile input on purpose.
+      AnalysisLevelSecurity defaults to AnalysisLevel, and the SDK takes the mode from that value's
+      suffix ('-recommended') before it looks at AnalysisModeSecurity. So the security level is the
+      same 10.0 without the suffix, which leaves the mode to AnalysisModeSecurity.
+    -->
+    <AnalysisLevelSecurity>10.0</AnalysisLevelSecurity>
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <IsPackable>false</IsPackable>
+    <!-- ADR 0018: built-in COM interop is incompatible with trimming. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishAot>false</PublishAot>
+    <!--
+      ADR 0116: every project keeps a packages.lock.json with the version and content hash of each
+      package it restores, from the one source nuget.config names, and CI restores in locked mode.
+    -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!--
+      The installer's payload is published for win-x64 (build/Publish-InstallerPayload.ps1), and a
+      locked restore refuses a runtime the lock file has no section for. Naming it here restores it
+      on every restore, so the lock files carry it; it changes nothing a plain build produces.
+    -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+
+    <!--
+      ADR 0031: the version is not written down anywhere in the tree. ComputeVersionFromGit below
+      derives it from the git tags; a v<major>.<minor>.<patch> tag is the only thing that declares a
+      release. These two are the seed used until the first tag exists.
+    -->
+    <VersionSeedMajor>1</VersionSeedMajor>
+    <VersionSeedMinor>0</VersionSeedMinor>
+
+    <!-- The fourth field. CI passes the run number; a local build leaves it 0. -->
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+
+    <!--
+      The SDK appends SourceRevisionId to whatever InformationalVersion it is given, which would put
+      the commit in twice. The version composed below already carries it.
+    -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    The version, derived from the git tags (ADR 0031). `git describe` answers four questions at
+    once: the newest reachable v<major>.<minor>.<patch> tag, how many commits have landed since it,
+    the commit itself, and whether the tree is dirty.
+
+      v1.2.0-0-g1a2b3c4d          HEAD is the tag       -> 1.2.0.<build>
+      v1.2.0-5-g1a2b3c4d          five commits past it  -> 1.2.1.<build>
+      v1.2.0-5-g1a2b3c4d.dirty    ...with local edits   -> 1.2.1.<build>+g1a2b3c4d.dirty
+      1a2b3c4d                    no tag reachable      -> 1.0.0.<build>   (the seed)
+
+    A rolling build claims the next patch rather than impersonating the last release. AssemblyVersion
+    holds its fourth field at 0; FileVersion carries the build number, and the installer takes its
+    ProductVersion from the published Server's FileVersion (build/Build-Installer.ps1). The commit
+    goes after the '+' of the informational version, which the service lifecycle audit event reports.
+
+    It fails soft on a missing git: a source tree without git still builds, at the seed version,
+    with a warning. It fails hard on a misnamed tag: the match glob's '*' matches anything, so a tag
+    such as v1.2.0rc1 or v1.2.0.1 is selected but cannot be parsed, and rather than drop every later
+    build to the seed version below the last release, the build stops with an error naming the tag.
+
+    The ported original is mRemoteUG's, measured there: stderr is discarded because the Forgejo
+    runner sets GIT_TRACE* in its own environment and the trace lines would land in the answer, and
+    hyphenated tags are excluded because the match glob would otherwise take a pre-release tag that
+    the pattern below cannot parse. VersionDescribeOverride exercises the arithmetic without tags.
+  -->
+  <Target Name="ComputeVersionFromGit"
+          BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo;Build"
+          Condition="'$(GitVersioning)' != 'false'">
+
+    <Exec Condition="'$(VersionDescribeOverride)' == ''"
+          Command="git describe --tags --long --always --dirty=.dirty --match &quot;v[0-9]*.[0-9]*.[0-9]*&quot; --exclude &quot;*-*&quot; 2&gt;NUL"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitDescribe" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExit" />
+    </Exec>
+
+    <PropertyGroup>
+      <_Described>$(_GitDescribe.Trim())</_Described>
+      <_Described Condition="'$(_GitExit)' != '0'"></_Described>
+      <_Described Condition="'$(VersionDescribeOverride)' != ''">$(VersionDescribeOverride)</_Described>
+
+      <!-- v<major>.<minor>.<patch>-<commits since>-g<commit>[.dirty] -->
+      <_TagPattern>^v(\d+)\.(\d+)\.(\d+)-(\d+)-g([0-9a-f]+)(\.dirty)?$</_TagPattern>
+      <_HasTag>$([System.Text.RegularExpressions.Regex]::IsMatch($(_Described), $(_TagPattern)))</_HasTag>
+
+      <!-- What describe falls back to when no matching tag is reachable: the bare commit[.dirty]. -->
+      <_NoTagPattern>^[0-9a-f]+(\.dirty)?$</_NoTagPattern>
+      <_IsBareCommit>$([System.Text.RegularExpressions.Regex]::IsMatch($(_Described), $(_NoTagPattern)))</_IsBareCommit>
+      <_MalformedTag Condition="'$(_Described)' != '' and '$(_HasTag)' != 'true' and '$(_IsBareCommit)' != 'true'">$([System.Text.RegularExpressions.Regex]::Replace($(_Described), '-\d+-g[0-9a-f]+(\.dirty)?$', ''))</_MalformedTag>
+    </PropertyGroup>
+
+    <Warning Condition="'$(_Described)' == ''"
+             Text="git describe said nothing, so the version falls back to the seed $(VersionSeedMajor).$(VersionSeedMinor).0. This is a build from something that is not a git working tree, or git is not on PATH - the binary cannot be traced back to a commit." />
+
+    <Error Condition="'$(_MalformedTag)' != ''"
+           Text="The nearest tag '$(_MalformedTag)' matches the release tag glob but is not v&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt; (git describe said '$(_Described)'). Every build would fall back to the seed version $(VersionSeedMajor).$(VersionSeedMinor).0, below the last release. Delete the tag, or replace it with a correctly named one." />
+
+    <PropertyGroup Condition="'$(_HasTag)' == 'true'">
+      <_Major>$([System.Text.RegularExpressions.Regex]::Replace($(_Described), $(_TagPattern), '$1'))</_Major>
+      <_Minor>$([System.Text.RegularExpressions.Regex]::Replace($(_Described), $(_TagPattern), '$2'))</_Minor>
+      <_TagPatch>$([System.Text.RegularExpressions.Regex]::Replace($(_Described), $(_TagPattern), '$3'))</_TagPatch>
+      <_CommitsSinceTag>$([System.Text.RegularExpressions.Regex]::Replace($(_Described), $(_TagPattern), '$4'))</_CommitsSinceTag>
+      <_Commit>g$([System.Text.RegularExpressions.Regex]::Replace($(_Described), $(_TagPattern), '$5'))</_Commit>
+
+      <_Patch Condition="'$(_CommitsSinceTag)' == '0'">$(_TagPatch)</_Patch>
+      <_Patch Condition="'$(_CommitsSinceTag)' != '0'">$([MSBuild]::Add($(_TagPatch), 1))</_Patch>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_HasTag)' != 'true'">
+      <_Major>$(VersionSeedMajor)</_Major>
+      <_Minor>$(VersionSeedMinor)</_Minor>
+      <_Patch>0</_Patch>
+      <_Commit Condition="'$(_Described)' != ''">g$(_Described.Replace('.dirty', ''))</_Commit>
+      <_Commit Condition="'$(_Described)' == ''">gunknown</_Commit>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <_Dirty Condition="$(_Described.EndsWith('.dirty'))">.dirty</_Dirty>
+
+      <Version>$(_Major).$(_Minor).$(_Patch)</Version>
+      <AssemblyVersion>$(_Major).$(_Minor).$(_Patch).0</AssemblyVersion>
+      <FileVersion>$(_Major).$(_Minor).$(_Patch).$(BuildNumber)</FileVersion>
+      <InformationalVersion>$(FileVersion)+$(_Commit)$(_Dirty)</InformationalVersion>
+    </PropertyGroup>
+
+    <Message Importance="normal"
+             Text="$(MSBuildProjectName): $(InformationalVersion) (AssemblyVersion $(AssemblyVersion), describe '$(_Described)')" />
+  </Target>
+
+</Project>

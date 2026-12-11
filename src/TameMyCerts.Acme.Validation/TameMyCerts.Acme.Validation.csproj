@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TameMyCerts.Acme.Domain\TameMyCerts.Acme.Domain.csproj" />
+    <ProjectReference Include="..\TameMyCerts.Acme.Persistence\TameMyCerts.Acme.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DnsClient" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TameMyCerts.Acme.Validation.Tests" />
+  </ItemGroup>
+
+</Project>

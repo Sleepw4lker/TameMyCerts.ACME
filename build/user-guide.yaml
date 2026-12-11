@@ -1,0 +1,14 @@
+# The User Guide's own texts, which build/Build-Manual.sh passes to the shared templates in
+# build/doc-templates (ADR 0034). The version, the date and the page title are the script's.
+title: User Guide
+subtitle: for the TameMyCerts ACME Server, an ACME front end for Active Directory Certificate Services
+product: TameMyCerts ACME Server
+about: |
+  The TameMyCerts ACME Server is developed and published in Germany by Uwe Gradenegger and is
+  licensed under the Apache 2.0 license.
+
+  It is Open Source software and may be used free of charge.
+
+  Find it on GitHub: <https://github.com/Sleepw4lker/TameMyCerts.ACME>
+
+  Its companion is the TameMyCerts policy module: <https://github.com/Sleepw4lker/TameMyCerts>

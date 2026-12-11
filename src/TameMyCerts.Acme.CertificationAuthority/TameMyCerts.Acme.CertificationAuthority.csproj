@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TameMyCerts.Acme.Domain\TameMyCerts.Acme.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reads the PKCS#7 the Certification Authority hands back with the chain. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
+  <!-- ADR 0018: the COM declarations are hand-written; the fast suite reads their metadata. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TameMyCerts.Acme.CertificationAuthority.Tests" />
+  </ItemGroup>
+
+</Project>

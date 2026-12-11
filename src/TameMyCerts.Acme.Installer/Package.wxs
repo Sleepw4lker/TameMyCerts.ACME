@@ -1,0 +1,1170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The ACME Server's installer (ADR 0029, ADR 0030).
+
+  Built with the WiX Toolset pinned to 5.0.2 by build/Build-Installer.ps1, which publishes the ACME
+  Server, generates the file list, and runs `wix build`. The file list is generated rather than
+  written by hand so that a file added to the application cannot be left out of a deployment.
+
+  What this package does that a plain file copy could not, and why each of them is here:
+
+    * It refuses to install where the ACME Server could not work — before anything is written, not
+      when the first client fails.
+    * It creates a site and an application pool of its own, configured for continuous running. The
+      ACME Server validates Challenges and sweeps retention in a hosted service, so an application
+      pool that idles out or recycles on a timer kills the work that makes the product function.
+      These settings are a deployment contract, not tuning.
+    * It creates and migrates the database under the installing administrator's credentials, and
+      grants the identity the ACME Server runs as data access and nothing more.
+    * It remembers how it was installed, so that an upgrade or a repair needs no property repeated,
+      and refuses to change the Enrollment Identity, its application pool or the principals granted
+      in its name after installation (ADR 0072).
+    * It withdraws, on an uninstall, the grants it made to the Enrollment Identity: the write entry on
+      the Diagnostic Log's directory and the database user, as far as it can (ADR 0073).
+    * It registers the audit channel, sized generously and set to overwrite as needed, and the
+      Admin channel of the same provider (ADR 0009).
+    * It creates the Diagnostic Log's directory outside this one, with an access control list of its
+      own.
+
+  And what it deliberately does not do: uninstalling removes neither the audit channel, the Admin
+  channel nor their events, and neither the database, nor the Diagnostic Log, nor the settings file the installer
+  wrote. Destroying an audit trail is a deliberate act (ADR 0023), and an uninstall is exactly when
+  nobody is thinking about retention. The settings file is left for a second reason as well: a major
+  upgrade removes the old product after this one has written it, so a package that deleted its own
+  settings on uninstall would delete the settings of the upgrade that replaced it.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:iis="http://wixtoolset.org/schemas/v4/wxs/iis"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+
+  <Package Name="TameMyCerts ACME Server"
+           Manufacturer="TameMyCerts"
+           Version="$(Version)"
+           UpgradeCode="a6e2c0b4-3f1d-4b8c-9e7a-5d2f1c4b8a30"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="ACME Server for Microsoft ADCS" />
+
+    <!--
+      An upgrade replaces the old product, and the old product is removed only once everything this
+      one does has succeeded, except the restart of the application pool, which comes after the
+      removal (ADR 0095). That ordering is the point: if the database migration fails, the
+      install rolls back, the old binaries are still installed and still the ones registered, and
+      the deployment is where it was. The alternative — removing the old product first — would
+      leave a machine with no ACME Server and a database halfway between two schemas.
+
+      A downgrade is refused outright. Its database would carry migrations the older binaries know
+      nothing about, which they would refuse to start against anyway (ADR 0029); the way back from
+      an upgrade is the backup taken before it.
+
+      Same-version upgrades are allowed because the version comes from the git tags (ADR 0031): two
+      builds between releases share the first three fields and differ only in the fourth, which the
+      Windows Installer ignores. Without this, the second would install beside the first as a second
+      product instead of replacing it.
+    -->
+    <MajorUpgrade Schedule="afterInstallExecute"
+                  AllowSameVersionUpgrades="yes"
+                  AllowDowngrades="no"
+                  DowngradeErrorMessage="A later version of [ProductName] is already installed on this host. Downgrading is not supported: the database carries a schema this version knows nothing about. Uninstall the later version and restore the database from the backup taken before it was installed." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!--
+      Programs and Features offers no Change button. The package has no features to choose between
+      and authors no user interface, so a maintenance run would offer no choice and only look like
+      a broken option. Uninstall and Repair stay: neither is hidden by ARPNOREMOVE or ARPNOREPAIR.
+    -->
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- ========================================================================================
+         What must be true of the host, checked before anything is written
+         ======================================================================================== -->
+
+    <!--
+      ADR 0016: Windows Server 2019, which is build 17763. Server 2016 leaves extended support
+      before .NET 10 does, and a client edition is not a platform this is supported on — the
+      dedicated-host requirement below is about a server.
+
+      The build number is read out of the registry rather than taken from the installer's own
+      WindowsBuild property, which is derived from GetVersionEx and is shimmed: it reports 9600 —
+      Windows 8.1 — on every operating system this product supports, measured on Windows 11 build
+      26200. A condition on it would refuse to install everywhere, which is the worst possible
+      failure for a platform check. CurrentBuildNumber is a string, and the installer compares a
+      property whose value is a numeric string numerically, which is also measured rather than
+      assumed.
+    -->
+    <Property Id="WINDOWSBUILDNUMBER">
+      <RegistrySearch Id="CurrentBuildNumber" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR (WINDOWSBUILDNUMBER &gt;= 17763)"
+            Message="[ProductName] requires Windows Server 2019 or later, which is build 17763. This host reports build [WINDOWSBUILDNUMBER]." />
+
+    <Launch Condition="Installed OR (MsiNTProductType = 2) OR (MsiNTProductType = 3)"
+            Message="[ProductName] is a server product and installs on Windows Server only." />
+
+    <!-- Whether the audit channel is already registered, which is what SizeAuditChannel waits on.
+         The key is named for the channel, its OwningPublisher value is written by the registration,
+         and a registration outlives an uninstall. -->
+    <Property Id="AUDITCHANNELREGISTERED">
+      <RegistrySearch Id="AuditChannelKey" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\TameMyCerts-ACME/Operational" Name="OwningPublisher" Type="raw" />
+    </Property>
+
+    <!-- The same for the Admin channel, which SizeAdminChannel waits on. Searched apart from the
+         audit channel's, so that each channel is sized when it is new and never again. -->
+    <Property Id="ADMINCHANNELREGISTERED">
+      <RegistrySearch Id="AdminChannelKey" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\TameMyCerts-ACME/Admin" Name="OwningPublisher" Type="raw" />
+    </Property>
+
+    <Property Id="IISVERSION">
+      <RegistrySearch Id="IisMajorVersion" Root="HKLM" Key="SOFTWARE\Microsoft\InetStp" Name="MajorVersion" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR IISVERSION"
+            Message="[ProductName] is hosted in IIS, which is not installed on this host. Install it first: Install-WindowsFeature Web-Server." />
+
+    <!--
+      The ASP.NET Core Module, which is what actually hosts the application in the worker process.
+      It arrives with the .NET Windows Server Hosting bundle. Its presence says nothing about which
+      runtime came with it: every bundle since 2.2 puts the module at this same path, so a host
+      with only an older or a newer major version passes this check. The runtime is checked below.
+    -->
+    <Property Id="ASPNETCOREMODULE">
+      <DirectorySearch Id="AspNetCoreModuleFolder" Path="[ProgramFiles64Folder]IIS\Asp.Net Core Module\V2">
+        <FileSearch Id="AspNetCoreModuleLibrary" Name="aspnetcorev2.dll" />
+      </DirectorySearch>
+    </Property>
+    <Launch Condition="Installed OR ASPNETCOREMODULE"
+            Message="[ProductName] requires the ASP.NET Core Module, which comes with the .NET 10 Windows Server Hosting bundle. Install that bundle and restart IIS, then install [ProductName]." />
+
+    <!--
+      The ASP.NET Core Module registered with IIS (issue 1323). The Hosting bundle lays down the
+      module's library and the runtime whatever the order of installation, but registers the module
+      with IIS only if IIS is already there: a host that got IIS after the bundle, or got it again,
+      passes both checks above and then answers every request with a 500.19, because IIS does not
+      know the aspNetCore section of the shipped web.config. What tells the two states apart is
+      IIS's own configuration, applicationHost.config: the global module AspNetCoreModuleV2 and the
+      declaration of that section, which a repair of the bundle writes. The schema file
+      aspnetcore_schema_v2.xml does not tell them apart: measured on such a host, it is there in both.
+
+      No search of the Windows Installer or of a WiX extension reads XML into a property, so this is
+      the package's own custom action (ADR 0117), immediate and before the launch conditions in both
+      sequences, run only where the condition below is evaluated at all. It reads the file and
+      writes nothing. It fails open: when the file cannot be read or parsed it logs why and sets the
+      property all the same, so that it never refuses an installation only because it could not
+      look (only administrators can read inetsrv\config, and a non-elevated pass of a user interface
+      may run it). It runs in the execute sequence as well, so its property does not have to be
+      secure to get there.
+    -->
+    <Binary Id="InstallerCustomActions" SourceFile="$(CustomActionLibrary)" />
+    <CustomAction Id="CheckAspNetCoreModuleRegistration"
+                  BinaryRef="InstallerCustomActions"
+                  DllEntry="CheckAspNetCoreModuleRegistration"
+                  Execute="immediate"
+                  Return="check" />
+    <InstallUISequence>
+      <Custom Action="CheckAspNetCoreModuleRegistration" Before="LaunchConditions" Condition="NOT Installed" />
+    </InstallUISequence>
+    <Launch Condition="Installed OR ASPNETCOREMODULEREGISTERED"
+            Message="[ProductName] requires the ASP.NET Core Module to be registered with IIS. The .NET 10 Windows Server Hosting bundle registers it only if IIS is installed first: run its installer again with Repair, then iisreset, then install [ProductName]." />
+
+    <!--
+      The ASP.NET Core 10 runtime, which the ACME Server and the deployment tool are built for and
+      do not carry (ADR 0067). Without it the first step that runs the deployment tool fails, after
+      the files are laid down, with an error that names no cause. The WiX NetFx extension's check
+      asks the .NET host itself whether an app of this runtime, version and roll-forward policy
+      would start, and sets the property to 0 when it would.
+
+      The version is a floor, not the payload's build: 10.0.16 is the first patch that fixes the
+      denial of service in validating crafted JSON (GHSA-jhxf-6qff-p2jg), and the ACME Server parses
+      the JSON of unauthenticated clients with the shared runtime's System.Text.Json. Roll-forward
+      never goes to an older patch, so a host with only 10.0.15 or earlier is refused, and any later
+      10.x is accepted.
+    -->
+    <netfx:DotNetCompatibilityCheck Property="ASPNETCORERUNTIME10"
+                                    RuntimeType="aspnet"
+                                    Version="10.0.16"
+                                    RollForward="latestMinor"
+                                    Platform="x64" />
+    <Launch Condition="Installed OR ASPNETCORERUNTIME10 = &quot;0&quot;"
+            Message="[ProductName] requires the ASP.NET Core 10 runtime, version 10.0.16 or later, which comes with the current .NET 10 Windows Server Hosting bundle and is not installed on this host. Install the current bundle and restart IIS, then install [ProductName]." />
+
+    <!--
+      Request Filtering, the IIS module that enforces the request limits web.config carries (ADR
+      0056). A default IIS installation includes it; one trimmed below that accepts the
+      configuration and enforces none of it, because the section is known to IIS without the
+      module, so the failure would be silent. The module's library is what its presence means.
+    -->
+    <Property Id="REQUESTFILTERING">
+      <DirectorySearch Id="InetsrvFolderForRequestFiltering" Path="[System64Folder]inetsrv">
+        <FileSearch Id="RequestFilteringModule" Name="modrqflt.dll" />
+      </DirectorySearch>
+    </Property>
+    <Launch Condition="Installed OR REQUESTFILTERING"
+            Message="[ProductName] relies on IIS Request Filtering to limit what a client may send, and it is not installed on this host. Install it first: Install-WindowsFeature Web-Filtering." />
+
+    <!--
+      Application Initialization, the IIS module that loads the application when its pool starts
+      (issue 824). AlwaysRunning alone starts only the worker process: without this module nothing
+      sends the preload request, so after a reboot or a pool restart the ACME Server and its hosted
+      services (Validation, the deadlines, retention, the database measurement, discovery refresh,
+      the probe of the Certification Authority) stay unloaded until some client happens to make a
+      request. A default IIS installation does not include it. The module's library is what its
+      presence means.
+    -->
+    <Property Id="APPLICATIONINITIALIZATION">
+      <DirectorySearch Id="InetsrvFolderForApplicationInitialization" Path="[System64Folder]inetsrv">
+        <FileSearch Id="ApplicationInitializationModule" Name="warmup.dll" />
+      </DirectorySearch>
+    </Property>
+    <Launch Condition="Installed OR APPLICATIONINITIALIZATION"
+            Message="[ProductName] relies on IIS Application Initialization to start its background work when the host or the application pool starts, and it is not installed on this host. Install it first: Install-WindowsFeature Web-AppInit." />
+
+    <!-- ========================================================================================
+         What the deployment has to be told, and what it remembers of having been told
+         ======================================================================================== -->
+
+    <!--
+      Nothing has to be said twice. A major upgrade is a fresh installation of the new version, and
+      a repair starts from the command line it is given, so a property that only the command line
+      carried would be lost to both. What the deployment was told is therefore kept in two places,
+      each the single home of what it holds, and read back before anything is checked or written:
+
+        * the settings file keeps what it is the ACME Server's own configuration: the base URL, the
+          connection string, the Diagnostic Log's directory. The deployment tool reads the
+          connection string from it when it is not given one (a repair, an upgrade), and
+          write-settings writes only what this run was given. A second copy of the connection
+          string beside the installation would drift from the first.
+        * the registry key below keeps the rest, which no other file holds. None of it is secret.
+          It belongs to this package and goes with it on an uninstall, so a reinstall starts from
+          what it is told. A value given on the command line wins, and is kept again.
+
+      The password of a domain user is kept nowhere. An upgrade or a repair of a deployment that
+      runs as one stops at a launch condition asking for it again (ENROLLMENTPASSWORD, below).
+
+      Each remembered property is searched into REMEMBERED_<name>, and the property itself takes
+      that value only where the command line left it empty. The searches run in AppSearch, so the
+      launch conditions, which come after it, see the restored values. Chained one after another,
+      because the defaults further down depend on the values restored here.
+    -->
+    <Property Id="REMEMBERED_SITEHOSTNAME">
+      <RegistrySearch Id="RememberedSiteHostName" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="SITEHOSTNAME" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_SITENAME">
+      <RegistrySearch Id="RememberedSiteName" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="SITENAME" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_APPPOOLNAME">
+      <RegistrySearch Id="RememberedAppPoolName" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="APPPOOLNAME" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_SITEPORT">
+      <RegistrySearch Id="RememberedSitePort" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="SITEPORT" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_LOGDIRECTORY">
+      <RegistrySearch Id="RememberedLogDirectory" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="LOGDIRECTORY" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_ENROLLMENTACCOUNT">
+      <RegistrySearch Id="RememberedEnrollmentAccount" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="ENROLLMENTACCOUNT" Type="raw" />
+    </Property>
+
+    <!--
+      The principals the installation granted (see the key below). An upgrade and a repair restore
+      them, like the properties above, and grant them again; the uninstall withdraws exactly these,
+      read from here rather than from the properties of the same name.
+    -->
+    <Property Id="REMEMBERED_DATAACCESSACCOUNT">
+      <RegistrySearch Id="RememberedDataAccessAccount" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="DATAACCESSACCOUNT" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_DATAACCESSVIRTUALACCOUNT">
+      <RegistrySearch Id="RememberedDataAccessVirtualAccount" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="DATAACCESSVIRTUALACCOUNT" Type="raw" />
+    </Property>
+    <Property Id="REMEMBERED_LOGDIRECTORYACCOUNT">
+      <RegistrySearch Id="RememberedLogDirectoryAccount" Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="LOGDIRECTORYACCOUNT" Type="raw" />
+    </Property>
+
+    <!--
+      The DNS name ACME clients reach this ACME Server at. Required, because absolute URLs are
+      handed to clients and stored, and there is nothing sensible to guess: the host's own name is
+      rarely the name in the certificate that fronts it. Required of an installation; an upgrade
+      and a repair read it back.
+    -->
+    <Property Id="SITEHOSTNAME" Secure="yes" />
+    <SetProperty Id="SITEHOSTNAME" Action="RestoreSiteHostName" Value="[REMEMBERED_SITEHOSTNAME]" After="AppSearch" Condition="NOT SITEHOSTNAME AND REMEMBERED_SITEHOSTNAME" Sequence="both" />
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR SITEHOSTNAME"
+            Message="SITEHOSTNAME is required: give the DNS name ACME clients will reach this ACME Server at. This package has no dialogs to ask for it: fill in Install-AcmeServer.cmd, which comes with every release beside the package, and run it as an administrator. On a command line: msiexec /i TameMyCerts.Acme.Server.msi SITEHOSTNAME=acme.contoso.com CONNECTIONSTRING=&quot;...&quot;" />
+
+    <!-- Hidden as well as secure: a connection string may carry a password, and a verbose install
+         log is the first thing anybody attaches to a support request. Hiding the property masks
+         only its own value; every custom action whose command line carries it hides its target as
+         well. Required of an installation only: the settings file holds it afterwards, and an
+         upgrade or a repair that is given one replaces it. -->
+    <Property Id="CONNECTIONSTRING" Secure="yes" Hidden="yes" />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR CONNECTIONSTRING"
+            Message="CONNECTIONSTRING is required: give the connection string to the SQL Server the ACME Server stores its state in, naming the database it should use, for example CONNECTIONSTRING=&quot;Server=sql.contoso.com;Database=TameMyCertsAcme;Integrated Security=true;Encrypt=false&quot;. This package has no dialogs to ask for it: fill in Install-AcmeServer.cmd, which comes with every release beside the package, and run it as an administrator." />
+
+    <!--
+      ADR 0035: no SQL Server login and no Authentication keyword. This connection string is also the one written to the settings
+      file, and a login in it would connect in place of the Enrollment Identity this package grants
+      data access, with its password stored in plain text. The deployment tool and the ACME Server
+      parse the string and refuse every spelling; a condition can only look for text, so this one
+      catches the usual spellings of the keywords before anything is installed, rather than leaving
+      WriteSettings to fail late with an Error 1722 that names no cause.
+    -->
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (CONNECTIONSTRING ~&gt;&lt; &quot;Password=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;Pwd=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;User ID=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;UserID=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;Uid=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;User=&quot; OR CONNECTIONSTRING ~&gt;&lt; &quot;Authentication=&quot;)"
+            Message="CONNECTIONSTRING carries a SQL Server login (User ID or Password) or an Authentication keyword. The ACME Server connects to SQL Server with integrated security, as its Enrollment Identity, which this package grants data access: remove User ID, Password and Authentication and set Integrated Security=true, for example CONNECTIONSTRING=&quot;Server=sql.contoso.com;Database=TameMyCertsAcme;Integrated Security=true;Encrypt=false&quot;" />
+
+    <!--
+      A connection string that reached msiexec without its quotes. msiexec then ends the value at
+      the first space and reads the rest as properties of its own, without complaint: "Integrated
+      Security=true" leaves CONNECTIONSTRING ending in "Integrated" and sets SECURITY. Left alone,
+      the truncated value only fails much later, when the database is provisioned, as an Error 1722
+      that names no cause. These are the trailing words of the connection string keywords that are
+      usually written with a space; none of them is a property of this package. Secure, so that
+      they reach the execute sequence however the installation is started.
+    -->
+    <Property Id="SECURITY" Secure="yes" />
+    <Property Id="SOURCE" Secure="yes" />
+    <Property Id="CATALOG" Secure="yes" />
+    <Property Id="ID" Secure="yes" />
+    <Property Id="CERTIFICATE" Secure="yes" />
+    <Property Id="TIMEOUT" Secure="yes" />
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (SECURITY OR SOURCE OR CATALOG OR ID OR CERTIFICATE OR TIMEOUT)"
+            Message="CONNECTIONSTRING was cut short at a space: msiexec received it without quotes around the whole value. Quote it, for example CONNECTIONSTRING=&quot;Server=sql.contoso.com;Database=TameMyCertsAcme;Integrated Security=true;Encrypt=false&quot;. Install-AcmeServer.cmd, which comes with every release beside the package, does this for you, and so does msiexec in a Command Prompt; PowerShell moves or drops the quotes." />
+
+    <!--
+      The dedicated-host requirement (ADR 0013). This is a security control and not a deployment
+      preference, so it is stated during installation rather than left in the documentation: every
+      service running under the Application Pool Identity on this host authenticates over the
+      network as the same machine account, and therefore inherits this ACME Server's ability to
+      enroll certificates and to revoke them. On a dedicated host that is a reasonable trade. On a
+      shared host it is a privilege escalation path, and the answer to it is a gMSA.
+
+      An upgrade does not ask again. The consent is about the host, it was given when this ACME
+      Server was first installed there, and nothing about an upgrade changes it.
+    -->
+    <Property Id="DEDICATEDHOST" Value="0" Secure="yes" />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR ENROLLMENTACCOUNT OR (DEDICATEDHOST = 1)"
+            Message="[ProductName] runs under the Application Pool Identity, which authenticates over the network as this computer's machine account. Every other service on this host that does the same inherits its ability to enroll and to revoke certificates, so the host must be dedicated to it. Confirm that by installing with DEDICATEDHOST=1, or give the Enrollment Identity its own account with ENROLLMENTACCOUNT=DOMAIN\name, a group managed service account (DOMAIN\gmsa$) or a domain user. A group managed service account is the recommendation wherever the host cannot be dedicated, because it takes no password. Install-AcmeServer.cmd, which comes with every release beside the package, has a place for either." />
+
+    <Property Id="BASEURL" Secure="yes" />
+    <!-- Only the installation sets a default. An upgrade or a repair leaves Acme:BaseUrl as the
+         settings file has it, which an administrator may have given a port or another name; a
+         default written then would reset it. -->
+    <SetProperty Id="BASEURL" Action="SetBaseUrlDefault" Value="https://[SITEHOSTNAME]" After="AppSearch" Condition="NOT BASEURL AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" Sequence="both" />
+
+    <!--
+      The site, its application pool and its port: remembered, and defaulted only where there is
+      nothing to remember. The defaults are set here and not in the Property table, which would fill
+      the property before the search and so before the remembered value had a chance. The pool is
+      fixed at installation, like the Enrollment Identity (see its launch condition below).
+    -->
+    <Property Id="SITENAME" Secure="yes" />
+    <Property Id="APPPOOLNAME" Secure="yes" />
+    <Property Id="SITEPORT" Secure="yes" />
+    <SetProperty Id="SITENAME" Action="RestoreSiteName" Value="[REMEMBERED_SITENAME]" After="RestoreSiteHostName" Condition="NOT SITENAME AND REMEMBERED_SITENAME" Sequence="both" />
+    <SetProperty Id="APPPOOLNAME" Action="RestoreAppPoolName" Value="[REMEMBERED_APPPOOLNAME]" After="RestoreSiteName" Condition="NOT APPPOOLNAME AND REMEMBERED_APPPOOLNAME" Sequence="both" />
+    <SetProperty Id="SITEPORT" Action="RestoreSitePort" Value="[REMEMBERED_SITEPORT]" After="RestoreAppPoolName" Condition="NOT SITEPORT AND REMEMBERED_SITEPORT" Sequence="both" />
+
+    <!-- ADR 0030: outside the installation location, because the identity the application pool runs
+         as cannot write under Program Files.
+
+         LOGDIRECTORYGIVEN is what this run was told or, on an installation, what it defaults to: the
+         value write-settings is passed. A remembered directory is not written back, because the
+         settings file may have been edited since and what it holds wins (the same reason the base
+         URL has no default on an upgrade).
+
+         A directory may be given with a trailing backslash, as Windows Installer directories are
+         written; D:\Logs, D:\Logs\ and D:\ all install. On a command line, though, a value ending in
+         a backslash puts it right before the closing quote, where the Windows argument rules read
+         the two as a literal quote and run the value on into the next option. So every directory
+         goes to the deployment tool as "[PROPERTY]\.", which never ends in a backslash and names
+         the same directory; the tool normalizes it before it uses or writes it.
+         LOGDIRECTORYARGUMENT is LOGDIRECTORYGIVEN in that form, and empty when it is. -->
+    <Property Id="LOGDIRECTORY" Secure="yes" />
+    <SetProperty Id="LOGDIRECTORYGIVEN" Action="RecordLogDirectoryGiven" Value="[LOGDIRECTORY]" After="RestoreSitePort" Condition="LOGDIRECTORY" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORY" Action="RestoreLogDirectory" Value="[REMEMBERED_LOGDIRECTORY]" After="RecordLogDirectoryGiven" Condition="NOT LOGDIRECTORY AND REMEMBERED_LOGDIRECTORY" Sequence="both" />
+
+    <!--
+      The Enrollment Identity: a gMSA or domain user, given as DOMAIN\name, or empty for the
+      Application Pool Identity, which is the default (ADR 0013). A gMSA takes no password, which is
+      the other reason to prefer one — nothing here has to carry it.
+
+      It is fixed at installation. The identity is what the database access, the log directory's
+      access control list, the Certificate Template's Enroll permission and the CA's permissions were
+      granted to, and an upgrade or a repair that changed it would leave the grants of the former one
+      in place and those of the new one missing. Changing it means uninstalling and installing again
+      with the new properties, so an upgrade or a repair given an account other than the one
+      remembered stops, and so does one given an account where none was remembered. A new password
+      for the same domain user is a rotation and is allowed.
+
+      A gMSA is applied with no password, and one given with it is ignored. A domain user is applied
+      only with the password, which is stored nowhere: without it a first installation stops before
+      anything is written, and so does an upgrade or a repair of a remembered domain user, rather
+      than leaving the pool on the Application Pool Identity, which would silently undo the choice
+      made at installation. The built-in and virtual accounts (NT AUTHORITY\, NT SERVICE\ and
+      IIS APPPOOL\) have no password to give.
+    -->
+    <Property Id="ENROLLMENTACCOUNT" Secure="yes" />
+    <Property Id="ENROLLMENTPASSWORD" Hidden="yes" Secure="yes" />
+    <SetProperty Id="ENROLLMENTACCOUNT" Action="RestoreEnrollmentAccount" Value="[REMEMBERED_ENROLLMENTACCOUNT]" After="RestoreLogDirectory" Condition="NOT ENROLLMENTACCOUNT AND REMEMBERED_ENROLLMENTACCOUNT" Sequence="both" />
+
+    <!--
+      The restored value equals the remembered one, so only an account that was given can differ.
+
+      The five values fixed at installation, this one, the application pool (below) and the three
+      principals granted in its name (further below), are refused with one wording: the property and
+      both values, then this.
+    -->
+    <?define FixedAtInstallation = "The Enrollment Identity (ENROLLMENTACCOUNT, empty for the Application Pool Identity), the application pool it runs in (APPPOOLNAME) and the principals granted data access and access to the Diagnostic Log's directory in its name (DATAACCESSACCOUNT, DATAACCESSVIRTUALACCOUNT, LOGDIRECTORYACCOUNT) are fixed when [ProductName] is installed and cannot be changed by an upgrade or a repair. Leave them out to keep the ones installed. To change one, uninstall [ProductName] and install it again with the new properties." ?>
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (Installed OR WIX_UPGRADE_DETECTED) OR NOT ENROLLMENTACCOUNT OR (ENROLLMENTACCOUNT ~= REMEMBERED_ENROLLMENTACCOUNT)"
+            Message="ENROLLMENTACCOUNT=[ENROLLMENTACCOUNT] differs from the value this deployment was installed with ([REMEMBERED_ENROLLMENTACCOUNT]). $(FixedAtInstallation)" />
+    <!-- The application pool is fixed at installation as well. On the Application Pool Identity its
+         virtual account, IIS APPPOOL\<pool>, is a granted principal, and the restored principals
+         name the pool installed, so a pool renamed by an upgrade would run as a virtual account
+         that holds no grant, while the former pool's account kept its own. The site's
+         name touches no grant and stays free to change. Searched with the others above, so a pool
+         restored from the registry equals the remembered one and only a given name can differ. -->
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (Installed OR WIX_UPGRADE_DETECTED) OR NOT APPPOOLNAME OR (APPPOOLNAME ~= REMEMBERED_APPPOOLNAME)"
+            Message="APPPOOLNAME=[APPPOOLNAME] differs from the value this deployment was installed with ([REMEMBERED_APPPOOLNAME]). $(FixedAtInstallation)" />
+    <!-- The Enrollment Identity is a down-level logon name, DOMAIN\name: it also becomes the default
+         DATAACCESSACCOUNT, which SQL Server accepts only in that form for a Windows login, and it
+         is compared with the remembered one, where a UPN would look like another identity. MSI
+         conditions cannot count characters, so this checks only that a backslash is there and that
+         it is neither the first nor the last character. An empty value is the Application Pool
+         Identity and passes; so does an uninstall. -->
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT ENROLLMENTACCOUNT OR ((ENROLLMENTACCOUNT &gt;&lt; &quot;\&quot;) AND NOT (ENROLLMENTACCOUNT &lt;&lt; &quot;\&quot;) AND NOT (ENROLLMENTACCOUNT &gt;&gt; &quot;\&quot;))"
+            Message="ENROLLMENTACCOUNT=[ENROLLMENTACCOUNT] is not accepted: the Enrollment Identity is given as DOMAIN\name, for example CONTOSO\acme-svc$ for a group managed service account or CONTOSO\svc-acme for a domain user (the built-in NT AUTHORITY\, NT SERVICE\ and IIS APPPOOL\ names are accepted too). A user principal name (svc-acme@contoso.com) or a bare name (svc-acme) is not accepted." />
+    <!-- A domain user, which is any DOMAIN\name that does not end in $ (a gMSA) and is not one of the
+         built-in or virtual accounts, needs its password, on a first installation as much as on an
+         upgrade or a repair: an empty one would configure an application pool that cannot start,
+         after the database and the grants were made. A password given with a gMSA is ignored: it
+         is cleared here, under the same condition with which this launch condition lets the
+         account through without one, before the command line that configures the pool is made, so
+         that a gMSA or a built-in or virtual account is set with no password, as it must be. -->
+    <SetProperty Id="ENROLLMENTPASSWORD" Action="ClearPasswordOfAccountWithoutOne" Value="{}" After="RestoreEnrollmentAccount" Condition="ENROLLMENTPASSWORD AND ((ENROLLMENTACCOUNT &gt;&gt; &quot;$&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;NT AUTHORITY\&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;NT SERVICE\&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;IIS APPPOOL\&quot;))" Sequence="both" />
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT ENROLLMENTACCOUNT OR NOT (ENROLLMENTACCOUNT &gt;&lt; &quot;\&quot;) OR (ENROLLMENTACCOUNT &gt;&gt; &quot;$&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;NT AUTHORITY\&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;NT SERVICE\&quot;) OR (ENROLLMENTACCOUNT ~&lt;&lt; &quot;IIS APPPOOL\&quot;) OR ENROLLMENTPASSWORD"
+            Message="The Enrollment Identity [ENROLLMENTACCOUNT] is a domain user, whose password is stored nowhere. Give it with ENROLLMENTPASSWORD=... (on an upgrade or a repair the same password, or its new one after a rotation). A group managed service account takes no password, which is one more reason to prefer one." />
+
+    <!-- The defaults, after everything remembered has been restored. -->
+    <SetProperty Id="SITENAME" Action="SetSiteNameDefault" Value="TameMyCerts ACME Server" After="RestoreLogDirectoryAccount" Condition="NOT SITENAME" Sequence="both" />
+    <SetProperty Id="APPPOOLNAME" Action="SetAppPoolNameDefault" Value="TameMyCerts ACME Server" After="SetSiteNameDefault" Condition="NOT APPPOOLNAME" Sequence="both" />
+    <SetProperty Id="SITEPORT" Action="SetSitePortDefault" Value="80" After="SetAppPoolNameDefault" Condition="NOT SITEPORT" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORY" Action="SetLogDirectoryDefault" Value="[CommonAppDataFolder]TameMyCerts\ACME-Server\logs" After="SetSitePortDefault" Condition="NOT LOGDIRECTORY" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORYGIVEN" Action="RecordLogDirectoryDefault" Value="[LOGDIRECTORY]" After="SetLogDirectoryDefault" Condition="NOT LOGDIRECTORYGIVEN AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORYARGUMENT" Action="RecordLogDirectoryArgument" Value="[LOGDIRECTORYGIVEN]\." After="RecordLogDirectoryDefault" Condition="LOGDIRECTORYGIVEN" Sequence="both" />
+
+    <!--
+      The Enrollment Identity has two names, and they are not the same name.
+
+      Over the network — to SQL Server, to Active Directory, to the Certification Authority — the
+      Application Pool Identity is this computer's machine account. On this host it is the
+      application pool's own virtual account, which is what a file system access control list has to
+      name. A gMSA or domain user is one name in both places.
+
+      Where SQL Server runs on this same host, the connection arrives from the virtual account
+      rather than the machine account, and the account to grant is that one (ADR 0057). Which of the
+      two it is cannot be told from here — "(local)", ".", "localhost", an address and the host's
+      own name all mean this host, and an alias may too — so on the default identity both names go
+      to the deployment tool, which asks the SQL Server where it runs and grants the name the
+      connection will arrive from. An explicit DATAACCESSACCOUNT is granted as given, and nothing
+      is asked.
+
+      The machine account is named without a domain, because the installation cannot know it: the
+      environment (%USERDOMAIN%) holds the domain of whoever runs the installer, and that is another
+      domain whenever an administrator from elsewhere, or a local account, installs. The deployment
+      tool qualifies it with the domain this computer is joined to.
+
+      The three principals are fixed at installation, like the Enrollment Identity whose names they
+      are (ADR 0072). An upgrade or a repair restores the ones remembered, before the defaults below
+      could work out others, and grants exactly those again; one given a principal other than the
+      one remembered, including one given where none was remembered, stops at a launch condition.
+      Otherwise a principal given explicitly at installation would be replaced by the default on the
+      first upgrade or repair, the default granted in its place, and the record the uninstall reads
+      overwritten, so that the explicit principal kept its grants after the uninstall (ADR 0073).
+    -->
+    <Property Id="DATAACCESSACCOUNT" Secure="yes" />
+    <Property Id="DATAACCESSVIRTUALACCOUNT" Secure="yes" />
+    <Property Id="LOGDIRECTORYACCOUNT" Secure="yes" />
+    <SetProperty Id="DATAACCESSACCOUNT" Action="RestoreDataAccessAccount" Value="[REMEMBERED_DATAACCESSACCOUNT]" After="RestoreEnrollmentAccount" Condition="NOT DATAACCESSACCOUNT AND REMEMBERED_DATAACCESSACCOUNT" Sequence="both" />
+    <SetProperty Id="DATAACCESSVIRTUALACCOUNT" Action="RestoreDataAccessVirtualAccount" Value="[REMEMBERED_DATAACCESSVIRTUALACCOUNT]" After="RestoreDataAccessAccount" Condition="NOT DATAACCESSVIRTUALACCOUNT AND REMEMBERED_DATAACCESSVIRTUALACCOUNT" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORYACCOUNT" Action="RestoreLogDirectoryAccount" Value="[REMEMBERED_LOGDIRECTORYACCOUNT]" After="RestoreDataAccessVirtualAccount" Condition="NOT LOGDIRECTORYACCOUNT AND REMEMBERED_LOGDIRECTORYACCOUNT" Sequence="both" />
+
+    <!-- As for the Enrollment Identity: the restored value equals the remembered one, so only a
+         principal that was given can differ. -->
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (Installed OR WIX_UPGRADE_DETECTED) OR NOT DATAACCESSACCOUNT OR (DATAACCESSACCOUNT ~= REMEMBERED_DATAACCESSACCOUNT)"
+            Message="DATAACCESSACCOUNT=[DATAACCESSACCOUNT] differs from the value this deployment was installed with ([REMEMBERED_DATAACCESSACCOUNT]). $(FixedAtInstallation)" />
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (Installed OR WIX_UPGRADE_DETECTED) OR NOT DATAACCESSVIRTUALACCOUNT OR (DATAACCESSVIRTUALACCOUNT ~= REMEMBERED_DATAACCESSVIRTUALACCOUNT)"
+            Message="DATAACCESSVIRTUALACCOUNT=[DATAACCESSVIRTUALACCOUNT] differs from the value this deployment was installed with ([REMEMBERED_DATAACCESSVIRTUALACCOUNT]). $(FixedAtInstallation)" />
+    <Launch Condition="REMOVE=&quot;ALL&quot; OR NOT (Installed OR WIX_UPGRADE_DETECTED) OR NOT LOGDIRECTORYACCOUNT OR (LOGDIRECTORYACCOUNT ~= REMEMBERED_LOGDIRECTORYACCOUNT)"
+            Message="LOGDIRECTORYACCOUNT=[LOGDIRECTORYACCOUNT] differs from the value this deployment was installed with ([REMEMBERED_LOGDIRECTORYACCOUNT]). $(FixedAtInstallation)" />
+
+    <SetProperty Id="DATAACCESSVIRTUALACCOUNT" Action="SetDataAccessVirtualAccount" Value="IIS APPPOOL\[APPPOOLNAME]" After="RecordLogDirectoryDefault" Condition="NOT DATAACCESSACCOUNT AND NOT ENROLLMENTACCOUNT" Sequence="both" />
+    <SetProperty Id="DATAACCESSACCOUNT" Action="SetDataAccessAccountToMachineAccount" Value="[ComputerName]$" After="SetDataAccessVirtualAccount" Condition="NOT DATAACCESSACCOUNT AND NOT ENROLLMENTACCOUNT" Sequence="both" />
+    <SetProperty Id="DATAACCESSACCOUNT" Action="SetDataAccessAccountToEnrollmentAccount" Value="[ENROLLMENTACCOUNT]" After="RecordLogDirectoryDefault" Condition="NOT DATAACCESSACCOUNT AND ENROLLMENTACCOUNT" Sequence="both" />
+
+    <SetProperty Id="LOGDIRECTORYACCOUNT" Action="SetLogDirectoryAccountToVirtualAccount" Value="IIS APPPOOL\[APPPOOLNAME]" After="RecordLogDirectoryDefault" Condition="NOT LOGDIRECTORYACCOUNT AND NOT ENROLLMENTACCOUNT" Sequence="both" />
+    <SetProperty Id="LOGDIRECTORYACCOUNT" Action="SetLogDirectoryAccountToEnrollmentAccount" Value="[ENROLLMENTACCOUNT]" After="RecordLogDirectoryDefault" Condition="NOT LOGDIRECTORYACCOUNT AND ENROLLMENTACCOUNT" Sequence="both" />
+
+    <!-- ========================================================================================
+         Where it goes
+         ======================================================================================== -->
+
+    <!--
+      The audit channel's two files go into a folder of this version's own,
+      AuditChannel\<ProductVersion> (ADR 0023), named by the preprocessor variable Version, which is
+      ProductVersion. The directory's Id carries the version as well, and not only its Name: the
+      component below takes the GUID WiX generates for it, which WiX derives from where the key path
+      file goes, and a component whose path changes keeps the component rules only if its GUID
+      changes with it. With the version in both the Id and the Name, no two versions share a GUID
+      whichever of the two the generator reads. Mixed case, so that the directories are private
+      properties no command line can point elsewhere.
+    -->
+    <?define AuditChannelVersionFolder = "AuditChannelVersionFolder_$(Version)" ?>
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="ManufacturerFolder" Name="TameMyCerts">
+        <Directory Id="INSTALLFOLDER" Name="ACME-Server">
+          <Directory Id="AuditChannelFolder" Name="AuditChannel">
+            <Directory Id="$(AuditChannelVersionFolder)" Name="$(Version)" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="AcmeServer" Title="ACME Server" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="PublishedFiles" />
+      <ComponentRef Id="AuditChannelManifest" />
+      <ComponentRef Id="AuditChannelResourceLibrary" />
+      <ComponentRef Id="RememberedProperties" />
+      <ComponentRef Id="RememberedEnrollmentAccount" />
+      <ComponentRef Id="RememberedDataAccessVirtualAccount" />
+      <ComponentRef Id="SiteAndApplicationPool" />
+    </Feature>
+
+    <!--
+      The audit channel's manifest and its compiled resource library, which are the two files in the
+      payload that an uninstall must not take with it. The same manifest declares the Admin channel
+      (ADR 0009), whose retained events are rendered from the same library.
+
+      The registration is left behind deliberately (ADR 0023), and the registration names this
+      library: the Event Log service renders a retained event by looking its identifier and version
+      up in the registered manifest and its messages up in this file. Removing it would leave the
+      events in place and unreadable, which is the same loss by a slower route. So the components are
+      permanent, and the documentation says these two files stay.
+
+      In a folder of this version's own (issue 1794). The Event Log service loads the library into
+      its own process, so an upgrade that overwrote it in place found it held whenever the service
+      had it loaded, and Restart Manager shut the Windows Event Log down to replace it. Each version
+      writes to a new path instead, which the service has never loaded; a repair or a reinstall of
+      the same version finds the same files. Permanent also keeps a major upgrade's removal of the
+      old product from taking the old version's folder while this one is being installed; the
+      package removes the earlier folders itself, last (RemoveEarlierAuditChannelFolders). Each
+      component's GUID is generated, so that it changes with the folder (see the directory above),
+      which is why each file has a component of its own: WiX generates a GUID only for a component
+      whose key path is its one file, or a versioned file, and neither of these is versioned.
+
+      They are declared here rather than in the generated file list because that is where the
+      exception can be explained; the build script leaves them out of it by name.
+    -->
+    <Component Id="AuditChannelManifest" Directory="$(AuditChannelVersionFolder)" Permanent="yes">
+      <File Id="AuditChannelManifest" Source="$(StagingDirectory)\TameMyCerts.Acme.AuditChannel.man" KeyPath="yes" />
+    </Component>
+    <Component Id="AuditChannelResourceLibrary" Directory="$(AuditChannelVersionFolder)" Permanent="yes">
+      <File Id="AuditChannelResourceLibrary" Source="$(StagingDirectory)\TameMyCerts.Acme.AuditChannel.dll" KeyPath="yes" />
+    </Component>
+
+    <!--
+      What the deployment remembers (see "What the deployment has to be told"), under a key of this
+      package's own and removed with it. Not permanent: an uninstall takes it, so a reinstall starts
+      from the properties it is given and nothing older.
+
+      All of them are read back by the searches above, to be applied again. The three granted
+      principals are the names DATAACCESSACCOUNT, DATAACCESSVIRTUALACCOUNT and LOGDIRECTORYACCOUNT
+      held when the grants were made. An upgrade and a repair restore and grant exactly those, and
+      cannot change them, so what is written here again is what was written before; the uninstall
+      reads them to withdraw exactly those, so that it does not have to work out what an
+      installation decided. They are written exactly as the installation passed them to the
+      deployment tool, which qualifies a machine account with the domain this computer is joined to
+      when it grants it.
+
+      An empty value is not written, hence the components of their own for the properties that can
+      be empty: the Application Pool Identity has no Enrollment Identity to remember and no
+      virtual account to be granted data access.
+
+      A major upgrade installs this component before it removes the old product's, which carries the
+      same identifier and so is left alone: the key survives the upgrade it was written for.
+    -->
+    <Component Id="RememberedProperties" Directory="INSTALLFOLDER" Guid="2d8b5e91-7c04-4a63-b1f8-3e6a9d40c752">
+      <RegistryKey Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" ForceDeleteOnUninstall="yes">
+        <RegistryValue Name="SITEHOSTNAME" Type="string" Value="[SITEHOSTNAME]" KeyPath="yes" />
+        <RegistryValue Name="SITENAME" Type="string" Value="[SITENAME]" />
+        <RegistryValue Name="APPPOOLNAME" Type="string" Value="[APPPOOLNAME]" />
+        <RegistryValue Name="SITEPORT" Type="string" Value="[SITEPORT]" />
+        <RegistryValue Name="LOGDIRECTORY" Type="string" Value="[LOGDIRECTORY]" />
+        <RegistryValue Name="DATAACCESSACCOUNT" Type="string" Value="[DATAACCESSACCOUNT]" />
+        <RegistryValue Name="LOGDIRECTORYACCOUNT" Type="string" Value="[LOGDIRECTORYACCOUNT]" />
+      </RegistryKey>
+    </Component>
+
+    <Component Id="RememberedEnrollmentAccount" Directory="INSTALLFOLDER" Guid="9e41c7a5-0b2d-4f86-a3d7-5c1f8e6b2a90"
+               Condition="ENROLLMENTACCOUNT">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="ENROLLMENTACCOUNT" Type="string" Value="[ENROLLMENTACCOUNT]" KeyPath="yes" />
+    </Component>
+
+    <Component Id="RememberedDataAccessVirtualAccount" Directory="INSTALLFOLDER" Guid="f06a3d28-8e95-4c17-b4a2-7d9e1c5083b6"
+               Condition="DATAACCESSVIRTUALACCOUNT">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\TameMyCerts\ACME Server" Name="DATAACCESSVIRTUALACCOUNT" Type="string" Value="[DATAACCESSVIRTUALACCOUNT]" KeyPath="yes" />
+    </Component>
+
+    <!-- ========================================================================================
+         The site and its application pool
+         ======================================================================================== -->
+
+    <!--
+      One component, because a site and the application pool it runs in are one thing: neither is
+      any use to this product without the other, and a repair that restored one and not the other
+      would leave a deployment that looks installed and serves nothing.
+
+      No idle timeout and no periodic recycling. The ACME Server's hosted service is what validates
+      Challenges, sweeps retention, refreshes discovery and probes each Certification Authority; a
+      pool that shuts down after twenty idle minutes stops all of it until somebody happens to make
+      a request, and one that recycles on a timer interrupts it for no reason. One worker process,
+      because two would do the same background work twice.
+
+      A site of its own, never a virtual directory under another one: the ACME Server owns its
+      application pool's lifetime and its configuration, and neither is safe to share.
+
+      The binding is HTTP with a host header, so that it does not collide with whatever the Default
+      Web Site is doing on this host. ACME is not served on it: the application refuses every request
+      that did not arrive over TLS, so this binding answers 403 to everything, which on a fresh
+      installation tells the administrator what is missing. The binding a deployment serves ACME on
+      is HTTPS, and the certificate that fronts this ACME Server is one only the administrator can
+      choose. Adding that binding is the one step the installer leaves to them, and the
+      documentation says so.
+    -->
+    <Component Id="SiteAndApplicationPool" Directory="INSTALLFOLDER" Guid="6f3d9a2c-1b47-4e58-9c0a-8d5e2f7b1c44">
+      <CreateFolder />
+
+      <iis:WebAppPool Id="AcmeAppPool" Name="[APPPOOLNAME]"
+                      Identity="applicationPoolIdentity"
+                      ManagedPipelineMode="integrated"
+                      IdleTimeout="0"
+                      RecycleMinutes="0"
+                      RecycleRequests="0"
+                      MaxWorkerProcesses="1" />
+
+      <iis:WebSite Id="AcmeSite" Description="[SITENAME]" Directory="INSTALLFOLDER"
+                   AutoStart="yes" StartOnInstall="yes" ConfigureIfExists="no">
+        <iis:WebAddress Id="AcmeAddress" Port="[SITEPORT]" Header="[SITEHOSTNAME]" Secure="no" />
+        <iis:WebApplication Id="AcmeApplication" Name="[SITENAME]" WebAppPool="AcmeAppPool" />
+      </iis:WebSite>
+    </Component>
+
+    <!-- ========================================================================================
+         The steps the Windows Installer cannot take on its own
+         ======================================================================================== -->
+
+    <!--
+      Stopped before the Windows Installer looks for files in use (ADR 0095, issue 1350). The pool
+      runs continuously (ADR 0030), so its worker always holds the ACME Server's assemblies, and
+      InstallValidate asks Restart Manager which processes hold the files the installation will
+      replace or remove: with a user interface the administrator is asked to close "IIS Worker
+      Process", and without one Restart Manager shuts it down. Stopping the pool first, through IIS,
+      leaves neither of them anything to find. The package's own custom action (ADR 0117) stops the
+      pool and then waits until its worker processes have exited, because appcmd returns as soon as
+      IIS has been asked, and IIS gives a worker up to its shutdown time limit to finish.
+
+      Immediate, because nothing deferred runs before InstallInitialize, which comes after
+      InstallValidate. An immediate action runs with the token of whoever started the installation:
+      elevated, as every documented upgrade, repair and uninstall is (Install-AcmeServer.cmd refuses
+      to run without it). Started without elevation, which the documentation does not support, it
+      cannot stop the pool, logs that, and the deferred stop below still stops it before any file is
+      touched. It never fails the installation.
+
+      Never during the removal of the old product by a major upgrade, like the deferred stop: the
+      package being installed has already stopped the pool, and sets its final state.
+    -->
+    <CustomAction Id="StopApplicationPoolBeforeValidation"
+                  BinaryRef="InstallerCustomActions"
+                  DllEntry="StopApplicationPoolBeforeValidation"
+                  Execute="immediate"
+                  Return="ignore" />
+
+    <!--
+      What the stop before validation undoes if the installation ends before its script runs: a
+      cancel or a failure between the stop and InstallInitialize (in InstallValidate, say) leaves no
+      script to roll back, so StartApplicationPoolOnRollback never runs. These run as the
+      installation's exit actions, only when the stop above set ApplicationPoolStoppedBeforeValidation,
+      which it does only when it stopped a running pool. A private property, so that no command line
+      can set it, and never set during an upgrade's removal of the old product. After a failure
+      inside the script, the rollback has already started the pool, and starting it again does
+      nothing. In TARGETDIR, which exists whatever was rolled back.
+
+      The command lines that start and stop the pool are stated once, here, for every action that
+      runs them. Each action keeps an id of its own, because an action can be scheduled only once.
+    -->
+    <?define AppcmdStartPool = ""[System64Folder]inetsrv\appcmd.exe" start apppool /apppool.name:"[APPPOOLNAME]"" ?>
+    <?define AppcmdStopPool = ""[System64Folder]inetsrv\appcmd.exe" stop apppool /apppool.name:"[APPPOOLNAME]"" ?>
+    <CustomAction Id="StartApplicationPoolAfterCancel"
+                  Directory="TARGETDIR"
+                  ExeCommand="$(AppcmdStartPool)"
+                  Execute="immediate"
+                  Return="ignore" />
+
+    <CustomAction Id="StartApplicationPoolAfterFailure"
+                  Directory="TARGETDIR"
+                  ExeCommand="$(AppcmdStartPool)"
+                  Execute="immediate"
+                  Return="ignore" />
+
+    <!--
+      Stopped again in the script, before anything is replaced: on the documented paths the pool is
+      already stopped and this does nothing, but it is what the rollback below undoes, and the one
+      stop that runs elevated when the installation was started without elevation. It is also what
+      makes an upgrade migrate the database with the service stopped (ADR 0029). It fails on a first
+      install, where there is no pool yet, and that is not a failure worth stopping for.
+
+      Never during the removal of the old product by a major upgrade (UPGRADINGPRODUCTCODE), which
+      runs after the new product has configured the pool: the package being installed sets the
+      pool's final state, and the removal leaves the pool alone (ADR 0095).
+    -->
+    <CustomAction Id="StopApplicationPool"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="$(AppcmdStopPool)"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <!--
+      And started again if the installation rolls back, because otherwise a failed upgrade leaves the
+      old deployment installed and stopped. "The old binaries are still in place" is only worth
+      anything if they are also still running: an upgrade that failed and took the service down with
+      it is an outage, not the safe no-op it is meant to be.
+
+      A rollback action is scheduled before the action it undoes, because the rollback script runs
+      backwards, and under the same condition, so that the two always fire together. A removal by a
+      major upgrade that rolls back would otherwise start the pool on half-restored files, before
+      the new product's own steps are undone; the new product's rollback starts it at the end.
+    -->
+    <CustomAction Id="StartApplicationPoolOnRollback"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="$(AppcmdStartPool)"
+                  Execute="rollback"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <!--
+      The database steps run as the installing administrator — deferred, so they run inside the
+      transaction, and impersonating, so the credentials are theirs. ADR 0029: the schema is created
+      and migrated by whoever may change it, and never by the identity the ACME Server runs as,
+      which holds data access only and is reachable from an HTTP endpoint.
+
+      HideTarget keeps the command line out of the verbose log. The log otherwise writes it out in
+      full, connection string included, both when the action is scheduled and in the text of an
+      Error 1722, whatever Hidden says about the property it was built from.
+
+      Run through the WiX Util extension's quiet-exec action, like the uninstall's steps below, so
+      that what the deployment tool prints, and why it failed, is in the log: a plain program's
+      output is not, and the log would name the failing action and nothing else. The command line
+      is the action's CustomActionData, set by the immediate action Set... of the same name, and
+      stays out of the log three times over: the property is hidden, the setter and the action
+      hide their targets, and the quiet-exec action logs the program's output but not its command
+      line (tried with a per-user probe package and a recognisable value). The tool itself never
+      prints the connection string. Return="check" still fails the installation on a non-zero exit.
+    -->
+    <Property Id="ProvisionDatabase" Hidden="yes" />
+    <CustomAction Id="SetProvisionDatabase"
+                  Property="ProvisionDatabase"
+                  Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; provision-database --connection-string &quot;[CONNECTIONSTRING]&quot; --settings &quot;[INSTALLFOLDER]appsettings.Production.json&quot;"
+                  Execute="immediate"
+                  HideTarget="yes" />
+
+    <CustomAction Id="ProvisionDatabase"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  HideTarget="yes"
+                  Return="check" />
+
+    <!--
+      Sequenced after the application pool has been created, not with the database step it belongs
+      to, because on the default identity one of the names it carries is the pool's own virtual
+      account — and a virtual account does not exist, and cannot be resolved to a security
+      identifier, until the pool it belongs to does. SQL Server resolves the name when it creates
+      the login. The virtual account is empty on any other identity, and the tool reads it as absent.
+
+      Through the quiet-exec action, with its command line kept out of the log, for the reasons
+      ProvisionDatabase gives: what the tool prints, the name it granted and why, or why it could
+      not, is in the log.
+    -->
+    <Property Id="GrantDataAccess" Hidden="yes" />
+    <CustomAction Id="SetGrantDataAccess"
+                  Property="GrantDataAccess"
+                  Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; grant-data-access --connection-string &quot;[CONNECTIONSTRING]&quot; --settings &quot;[INSTALLFOLDER]appsettings.Production.json&quot; --account &quot;[DATAACCESSACCOUNT]&quot; --virtual-account &quot;[DATAACCESSVIRTUALACCOUNT]&quot;"
+                  Execute="immediate"
+                  HideTarget="yes" />
+
+    <CustomAction Id="GrantDataAccess"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  HideTarget="yes"
+                  Return="check" />
+
+    <!--
+      ADR 0030: the directory, and an access control list of its own rather than the one it would
+      inherit. Elevated, because setting one is not something a user account may do here.
+
+      Sequenced after the application pool has been created, not with the database steps, because on
+      the default identity the account this grants is the pool's own virtual account — and a virtual
+      account does not exist, and cannot be resolved to a security identifier, until the pool it
+      belongs to does. Run any earlier and a first install fails here.
+
+      Through the quiet-exec action, like ProvisionDatabase, so that why the step refused (a
+      junction, an account Windows cannot resolve) is in the log and not only the failing action's
+      name. Its command line is set by the immediate action Set... of the same name, which hides its
+      target like the other setters. The command line carries no secret, so the action itself does
+      not hide it, as before: the log still shows, when the action is scheduled, the directory and
+      the account it was given.
+    -->
+    <CustomAction Id="SetPrepareLogDirectory"
+                  Property="PrepareLogDirectory"
+                  Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; prepare-log-directory --path &quot;[LOGDIRECTORY]\.&quot; --account &quot;[LOGDIRECTORYACCOUNT]&quot;"
+                  Execute="immediate"
+                  HideTarget="yes" />
+
+    <CustomAction Id="PrepareLogDirectory"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      An uninstall withdraws what the installation granted, read from the principals it remembered
+      (REMEMBERED_*, above) and not worked out again. Best effort, by design: the two steps are
+      independent, neither fails the uninstall, and each says in its own output what it left. An
+      administrator who could not reach SQL Server, or who may not change the directory, is not to be
+      kept from removing the product. No connection string is on the command line: the deployment
+      tool finds that in the settings file, which an uninstall leaves.
+
+      Run through the WiX Util extension's quiet-exec action (ADR 0073), because the Windows
+      Installer does not capture the output of a plain program: WixQuietExec64 writes what the tool
+      prints into the log, so a step's warning, which names the principal and what it left, is in
+      the log of the uninstall. The 64-bit entry because the package is 64-bit. Return="ignore"
+      keeps the quiet-exec action's own failure on a non-zero exit code, which is how a warning
+      ends, from failing the uninstall; the exit code is logged all the same. Its command line is
+      the action's CustomActionData, which the immediate property action of the same name
+      sets (the Set... actions below).
+
+      Deferred and before the files are removed, because the deployment tool is one of them: a
+      commit action runs after the files are gone (tried: it fails with file not found). The price
+      is that an uninstall rolled back after these steps leaves the grants withdrawn until a repair
+      grants them again. Never during the removal of the old product by a major upgrade
+      (UPGRADINGPRODUCTCODE): the new product has restored exactly these principals and granted them
+      again, because an upgrade cannot change them (see the principals above, and ADR 0072).
+
+      The database step keeps the identity of the administrator who uninstalls, like the grant it
+      takes back; the directory step runs elevated as the system, like the preparation of it.
+    -->
+    <SetProperty Id="WithdrawDataAccess"
+                 Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; withdraw-data-access --settings &quot;[INSTALLFOLDER]appsettings.Production.json&quot; --account &quot;[REMEMBERED_DATAACCESSACCOUNT]&quot; --virtual-account &quot;[REMEMBERED_DATAACCESSVIRTUALACCOUNT]&quot;"
+                 Sequence="execute"
+                 Before="WithdrawDataAccess" />
+
+    <CustomAction Id="WithdrawDataAccess"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  Return="ignore" />
+
+    <SetProperty Id="WithdrawLogDirectoryAccess"
+                 Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; withdraw-log-directory-access --path &quot;[REMEMBERED_LOGDIRECTORY]\.&quot; --account &quot;[REMEMBERED_LOGDIRECTORYACCOUNT]&quot;"
+                 Sequence="execute"
+                 Before="WithdrawLogDirectoryAccess" />
+
+    <CustomAction Id="WithdrawLogDirectoryAccess"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <!-- Into the environment overlay, never into the shipped appsettings.json, which the next
+         upgrade replaces. The file name is also SettingsFile.FileName; the Windows Installer cannot
+         read a constant out of an assembly, so the two have to agree by hand.
+
+         Only what this run was given: an empty value is an absent one to the tool, and the base URL
+         and the log directory are empty here unless somebody gave them (or, on an installation,
+         their defaults). So an upgrade given nothing writes nothing, and the step is skipped. The
+         tool also leaves the file as it is when it already holds every value given, so an upgrade
+         given the same connection string again keeps an administrator's comments.
+
+         Through the quiet-exec action, with its command line kept out of the log, for the reasons
+         ProvisionDatabase gives. -->
+    <Property Id="WriteSettings" Hidden="yes" />
+    <CustomAction Id="SetWriteSettings"
+                  Property="WriteSettings"
+                  Value="&quot;[INSTALLFOLDER]TameMyCerts.Acme.Deployment.exe&quot; write-settings --path &quot;[INSTALLFOLDER]appsettings.Production.json&quot; --base-url &quot;[BASEURL]&quot; --connection-string &quot;[CONNECTIONSTRING]&quot; --log-directory &quot;[LOGDIRECTORYARGUMENT]&quot;"
+                  Execute="immediate"
+                  HideTarget="yes" />
+
+    <CustomAction Id="WriteSettings"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  HideTarget="yes"
+                  Return="check" />
+
+    <!--
+      The audit channel and the Admin channel, from the committed manifest and resource library in
+      this version's folder (ADR 0009, ADR 0023, ADR 0027). Registering a manifest is elevated work.
+      An upgrade registers it again, which is how an event added in a later version comes to render
+      at all, and which moves the registration to the new version's folder; the channel's own events
+      survive that, and survive an uninstall, because destroying an audit trail is a deliberate act
+      and never a side effect of removing software.
+    -->
+    <CustomAction Id="RegisterAuditChannel"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]wevtutil.exe&quot; im &quot;[$(AuditChannelVersionFolder)]TameMyCerts.Acme.AuditChannel.man&quot; &quot;/rf:[$(AuditChannelVersionFolder)]TameMyCerts.Acme.AuditChannel.dll&quot; &quot;/mf:[$(AuditChannelVersionFolder)]TameMyCerts.Acme.AuditChannel.dll&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      The resource library the registration names before this installation registers its own: the
+      earlier version's folder on an upgrade, this version's on a repair, nothing on a first install.
+      Public, because the Windows Installer allows a search into nothing else, and deliberately not
+      secure: a command line can set it only where the search finds nothing, and only an
+      administrator's command line reaches the elevated script at all.
+
+      If the installation rolls back after RegisterAuditChannel, the rollback removes this version's
+      folder, and a registration left naming it would render no event at all. So the rollback
+      registers the earlier folder's manifest again, with its library: the registration is then the
+      one the installation found. It runs before the rollback of InstallFiles, so both folders are
+      still there. It never fails the rollback; what it could not do, it logs.
+    -->
+    <Property Id="PREVIOUSAUDITCHANNELLIBRARY">
+      <RegistrySearch Id="AuditChannelPublisherLibrary" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Publishers\{5d1a9e3c-7b64-4c0e-9a51-3f2b8e6d4a17}" Name="MessageFileName" Type="raw" />
+    </Property>
+    <SetProperty Id="RestoreAuditChannelRegistration"
+                 Value="[PREVIOUSAUDITCHANNELLIBRARY]"
+                 Sequence="execute"
+                 Before="RestoreAuditChannelRegistration" />
+    <CustomAction Id="RestoreAuditChannelRegistration"
+                  BinaryRef="InstallerCustomActions"
+                  DllEntry="RestoreAuditChannelRegistration"
+                  Execute="rollback"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <!--
+      Deletes every AuditChannel\<version> folder but this version's, once the registration names
+      this one (issue 1794). A folder whose files are still held, by the Event Log service above
+      all, is left as it is and logged, and the next installation or repair tries again. Nothing is
+      scheduled for deletion at a restart and no restart is asked for. Only AuditChannel\*: the
+      library an installation from before the folders were introduced left in the installation
+      folder itself is never touched.
+
+      After the old product has been removed, with only the stop and the start of the pool after it,
+      neither of which can fail (ADR 0095), so that hardly anything can roll the installation back
+      once an earlier folder is gone. It never fails the installation itself. Its CustomActionData,
+      this version's folder, is set with the registration's, so that the pool's two steps stay the
+      last of the sequence.
+    -->
+    <SetProperty Id="RemoveEarlierAuditChannelFolders"
+                 Value="[$(AuditChannelVersionFolder)]"
+                 Sequence="execute"
+                 Before="RegisterAuditChannel" />
+    <CustomAction Id="RemoveEarlierAuditChannelFolders"
+                  BinaryRef="InstallerCustomActions"
+                  DllEntry="RemoveEarlierAuditChannelFolders"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <!--
+      Sized for an audit trail rather than left on the default, and set to overwrite as needed. A
+      channel on the default size holds hours of issuance on a busy estate; one left on
+      do-not-overwrite silently discards every new event once it is full, which is the failure
+      nobody notices until they need the events that were not written. At the 2 KB per event that
+      audit-channel.md budgets, 256 MB is about 130,000 events, and the readiness report says
+      when even that is too small for the rate.
+
+      This sizes a channel that is new and nothing else. The size and the retention are the
+      administrator's to change afterwards (audit-channel.md tells them how), so an upgrade, a
+      repair and a reinstall after an uninstall all leave an existing channel as it is. The
+      registration is the thing to test rather than the Installed property: a major upgrade is a
+      fresh installation of the new product, and the channel outlives an uninstall, so neither
+      says whether the channel is new. AUDITCHANNELREGISTERED is searched before anything is
+      installed, and it is set only when the channel was registered by an earlier installation.
+
+      The channel's name is also AuditChannel.ChannelName; as with the settings file above, the two
+      have to agree by hand.
+    -->
+    <CustomAction Id="SizeAuditChannel"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]wevtutil.exe&quot; sl TameMyCerts-ACME/Operational /ms:268435456 /rt:false /ab:false /e:true"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      The Admin channel, sized as ADR 0009 records: 20 MB, the size Windows gives its own Application
+      log, overwriting as needed. Admin Events are few, a condition being written when it begins and
+      when it clears, and the flood control caps them at 60 an hour: at about 2 KB each, 20 MB holds
+      a week of the cap reached every hour, and years of a deployment's ordinary conditions. Sized
+      when new and never again, like the audit channel, and for the same reasons; the channel is
+      enabled by its declaration, and /e:true says so once more.
+
+      The channel's name is also AuditChannel.AdminChannelName; the two have to agree by hand.
+    -->
+    <CustomAction Id="SizeAdminChannel"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]wevtutil.exe&quot; sl TameMyCerts-ACME/Admin /ms:20971520 /rt:false /ab:false /e:true"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      Always running, and no managed runtime in the worker process: the two parts of the application
+      pool contract the IIS extension cannot express. AlwaysRunning starts the worker process when
+      IIS starts, but on its own it does not load the application: that takes Application
+      Initialization together with preloadEnabled (both above), and only the three together have the
+      hosted services doing their work after a reboot without waiting for somebody to make the first
+      request. The application is hosted by the ASP.NET Core Module, so loading the .NET Framework
+      alongside it would be pointless.
+    -->
+    <CustomAction Id="SetApplicationPoolContract"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]inetsrv\appcmd.exe&quot; set apppool /apppool.name:&quot;[APPPOOLNAME]&quot; /startMode:AlwaysRunning /managedRuntimeVersion:"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      ADR 0013: a gMSA is supported and recommended wherever the host cannot be dedicated, and a
+      domain user is supported. This runs only where one was asked for; otherwise the pool keeps the
+      Application Pool Identity it was created with. A gMSA's password is managed by Active
+      Directory, which is the other reason to prefer one — nothing here has to carry it. A domain
+      user's password is on this command line, so it hides its target like the database steps.
+    -->
+    <CustomAction Id="SetApplicationPoolIdentity"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]inetsrv\appcmd.exe&quot; set apppool /apppool.name:&quot;[APPPOOLNAME]&quot; /processModel.identityType:SpecificUser /processModel.userName:&quot;[ENROLLMENTACCOUNT]&quot; /processModel.password:&quot;[ENROLLMENTPASSWORD]&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  HideTarget="yes"
+                  Return="check" />
+
+    <!--
+      Application Initialization loads the application when the pool starts only if the application
+      has preloadEnabled. It is set directly after the IIS extension and before the pool is made
+      AlwaysRunning, so that no worker can start between the two without it. The worker IIS starts
+      when the pool is created never sees settings applied afterwards, which is why the install ends
+      with a fresh one (see below). The launch condition guarantees the module is installed, so a
+      failure here is a real failure and stops the installation.
+    -->
+    <CustomAction Id="SetApplicationPreload"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]inetsrv\appcmd.exe&quot; set app /app.name:&quot;[SITENAME]/&quot; /preloadEnabled:true"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!--
+      The install ends with a fresh worker, whatever state the pool is in: stopped, then started, as
+      the last steps of all, after the old product has been removed (ADR 0095). On a first install
+      the pool is already running (the IIS extension started it) with a worker that began before the
+      contract, the identity and preloadEnabled were applied; on an upgrade the pool was stopped at
+      the beginning, so this stop does nothing; on a repair it replaces the running worker. A recycle
+      would restart twice on an upgrade and fails on a stopped pool.
+
+      After RemoveExistingProducts, because that runs the old product's removal sequence after the
+      new product's script, and a package already released cannot be changed: whatever its removal
+      does to the pool, only the package being installed can put it right afterwards. On an
+      installation or an upgrade, InstallExecute has run the script up to there, so the two go into
+      a second script that runs at InstallFinalize, inside the same transaction; on a repair there is
+      one script, and they end it as before. Neither has a rollback partner and neither can fail
+      (Return="ignore"). A rollback from there undoes the removal and then the first script, whose
+      StartApplicationPoolOnRollback starts the pool last.
+
+      A second stop action, because an action can be scheduled only once.
+    -->
+    <CustomAction Id="StopApplicationPoolBeforeStart"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="$(AppcmdStopPool)"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="StartApplicationPool"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="$(AppcmdStartPool)"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <!-- Its launch condition is evaluated here again, and by a run without a user interface only
+           here (see ASPNETCOREMODULEREGISTERED, above). -->
+      <Custom Action="CheckAspNetCoreModuleRegistration" Before="LaunchConditions" Condition="NOT Installed" />
+
+      <!-- Before the Windows Installer looks for files in use, so that it finds no worker of the
+           ACME Server, and started again if the installation ends before its script runs. -->
+      <Custom Action="StopApplicationPoolBeforeValidation" Before="InstallValidate" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="StartApplicationPoolAfterCancel" OnExit="cancel" Condition="ApplicationPoolStoppedBeforeValidation" />
+      <Custom Action="StartApplicationPoolAfterFailure" OnExit="error" Condition="ApplicationPoolStoppedBeforeValidation" />
+
+      <!-- Before the files are replaced, so that nothing is in use and the migration below happens
+           with the service stopped — and put back if any of what follows fails. -->
+      <Custom Action="StartApplicationPoolOnRollback" After="InstallInitialize" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="StopApplicationPool" After="StartApplicationPoolOnRollback" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="WithdrawDataAccess" After="StopApplicationPool" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND REMEMBERED_DATAACCESSACCOUNT" />
+      <Custom Action="WithdrawLogDirectoryAccess" After="WithdrawDataAccess" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND REMEMBERED_LOGDIRECTORY AND REMEMBERED_LOGDIRECTORYACCOUNT" />
+
+      <!-- After the files, because these run the new version's deployment tool, and before the site
+           and pool are configured, so that a failure leaves the old deployment as it was. -->
+      <Custom Action="SetProvisionDatabase" Before="ProvisionDatabase" Condition="NOT REMOVE" />
+      <Custom Action="ProvisionDatabase" After="InstallFiles" Condition="NOT REMOVE" />
+      <Custom Action="SetWriteSettings" Before="WriteSettings" Condition="NOT REMOVE AND (BASEURL OR CONNECTIONSTRING OR LOGDIRECTORYGIVEN)" />
+      <Custom Action="WriteSettings" After="ProvisionDatabase" Condition="NOT REMOVE AND (BASEURL OR CONNECTIONSTRING OR LOGDIRECTORYGIVEN)" />
+      <Custom Action="RestoreAuditChannelRegistration" After="WriteSettings" Condition="NOT REMOVE AND PREVIOUSAUDITCHANNELLIBRARY" />
+      <Custom Action="RegisterAuditChannel" After="RestoreAuditChannelRegistration" Condition="NOT REMOVE" />
+      <Custom Action="SizeAuditChannel" After="RegisterAuditChannel" Condition="NOT REMOVE AND NOT AUDITCHANNELREGISTERED" />
+      <Custom Action="SizeAdminChannel" After="SizeAuditChannel" Condition="NOT REMOVE AND NOT ADMINCHANNELREGISTERED" />
+
+      <!--
+        After the IIS extension has created or updated the site and its pool, and before it commits:
+        a rollback restores the configuration these change, along with everything it changed. The
+        data access grant and the log directory are here rather than with the database step because
+        the account each may grant is the application pool's virtual account, which does not exist
+        until the pool does.
+
+        The order is: preload, AlwaysRunning, identity, grants, log directory. The stop and the start
+        of the pool that make the worker the install ends with read all of it come last, after the
+        old product has been removed (below).
+      -->
+      <Custom Action="SetApplicationPreload" After="Wix4ConfigureIIs_X64" Condition="NOT REMOVE" />
+      <Custom Action="SetApplicationPoolContract" After="SetApplicationPreload" Condition="NOT REMOVE" />
+      <Custom Action="SetApplicationPoolIdentity" After="SetApplicationPoolContract" Condition="NOT REMOVE AND ENROLLMENTACCOUNT" />
+      <Custom Action="SetGrantDataAccess" Before="GrantDataAccess" Condition="NOT REMOVE" />
+      <Custom Action="GrantDataAccess" After="SetApplicationPoolIdentity" Condition="NOT REMOVE" />
+      <Custom Action="SetPrepareLogDirectory" Before="PrepareLogDirectory" Condition="NOT REMOVE" />
+      <Custom Action="PrepareLogDirectory" After="GrantDataAccess" Condition="NOT REMOVE" />
+
+      <!-- The package being installed sets the pool's final state, whatever the old product's
+           removal did (ADR 0095). -->
+      <Custom Action="RemoveEarlierAuditChannelFolders" After="RemoveExistingProducts" Condition="NOT REMOVE" />
+      <Custom Action="StopApplicationPoolBeforeStart" After="RemoveEarlierAuditChannelFolders" Condition="NOT REMOVE" />
+      <Custom Action="StartApplicationPool" After="StopApplicationPoolBeforeStart" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+
+  </Package>
+</Wix>
