@@ -186,11 +186,13 @@ public abstract record FinalizationOutcome
     }
 
     /// <summary>
-    /// A submission that never completed: a process died between writing the intent and recording
-    /// the outcome, and the orphan sweep found the Order still processing (ADR 0061).
+    /// A submission whose outcome was never recorded: a process died between writing the intent and
+    /// recording the outcome, and the orphan sweep found the Order still processing, or the
+    /// submission failed after the request was handed to the Certification Authority, in a way that
+    /// does not show whether it arrived (ADR 0061).
     /// </summary>
     /// <param name="Order">The Order, which fails.</param>
-    /// <param name="FoundAtUtc">When the sweep found it, which is when it fails.</param>
+    /// <param name="FoundAtUtc">When the sweep or the failed submission found it, which is when it fails.</param>
     public sealed record Orphaned(Order Order, DateTime FoundAtUtc) : FinalizationOutcome
     {
         internal override Task<OrderFinalizationResult> RecordWithAsync(FinalizationOutcomeRecorder recorder, CancellationToken cancellationToken) =>

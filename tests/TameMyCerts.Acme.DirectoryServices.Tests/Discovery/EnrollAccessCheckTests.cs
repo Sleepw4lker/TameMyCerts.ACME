@@ -312,6 +312,115 @@ public sealed class EnrollAccessCheckTests
         Assert.False(EnrollAccessCheck.IsGranted(descriptor, s_token));
     }
 
+    /// <summary>Whether the token may hold Autoenroll under the DACL, written in SDDL (ADR 0123).</summary>
+    private static bool MayAutoenroll(string dacl) =>
+        EnrollAccessCheck.MayBeGranted(new RawSecurityDescriptor("O:BAG:BA" + dacl), s_token, EnrollAccessCheck.AutoenrollRight);
+
+    private static bool MayAutoenroll(RawSecurityDescriptor descriptor) =>
+        EnrollAccessCheck.MayBeGranted(descriptor, s_token, EnrollAccessCheck.AutoenrollRight);
+
+    [Fact]
+    public void The_Autoenroll_right_is_the_one_MS_CRTD_names()
+    {
+        Assert.Equal(new Guid(Autoenroll), EnrollAccessCheck.AutoenrollRight);
+    }
+
+    [Fact]
+    public void Autoenroll_granted_to_the_Enrollment_Identity_may_be_held()
+    {
+        Assert.True(MayAutoenroll($"D:(OA;;CR;{Autoenroll};;{EnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void Autoenroll_granted_to_a_group_of_the_Enrollment_Identity_may_be_held()
+    {
+        Assert.True(MayAutoenroll($"D:(OA;;CR;{Enroll};;{EnrollmentIdentity})(OA;;CR;{Autoenroll};;{GroupOfEnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void Autoenroll_granted_only_to_someone_else_is_not_held()
+    {
+        Assert.False(MayAutoenroll($"D:(OA;;CR;{Enroll};;{EnrollmentIdentity})(OA;;CR;{Autoenroll};;{Stranger})"));
+    }
+
+    [Fact]
+    public void Enroll_alone_is_not_Autoenroll()
+    {
+        Assert.False(MayAutoenroll($"D:(OA;;CR;{Enroll};;{EnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void Every_extended_right_includes_Autoenroll()
+    {
+        // All Extended Rights, and Full Control, as the console writes them: no object type.
+        Assert.True(MayAutoenroll(Descriptor(
+            4,
+            new ObjectAce(AceFlags.None, AceQualifier.AccessAllowed, 0x100, new SecurityIdentifier(EnrollmentIdentity), ObjectAceFlags.None, Guid.Empty, Guid.Empty, isCallback: false, opaque: null))));
+        Assert.True(MayAutoenroll($"D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;{GroupOfEnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void Generic_All_includes_Autoenroll()
+    {
+        Assert.True(MayAutoenroll($"D:(A;;GA;;;{EnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void A_deny_of_every_extended_right_before_an_Autoenroll_allow_means_it_is_not_held()
+    {
+        Assert.False(MayAutoenroll($"D:(D;;CR;;;{EnrollmentIdentity})(OA;;CR;{Autoenroll};;{EnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void A_deny_of_Autoenroll_before_its_allow_means_it_is_not_held()
+    {
+        Assert.False(MayAutoenroll($"D:(OD;;CR;{Autoenroll};;{EnrollmentIdentity})(OA;;CR;{Autoenroll};;{GroupOfEnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void An_inherit_only_Autoenroll_entry_is_skipped()
+    {
+        Assert.False(MayAutoenroll($"D:(OA;IO;CR;{Autoenroll};;{EnrollmentIdentity})"));
+    }
+
+    [Fact]
+    public void Without_a_DACL_Autoenroll_may_be_held()
+    {
+        Assert.True(MayAutoenroll(""));
+    }
+
+    /// <summary>A conditional (callback) entry about Autoenroll; its condition is left empty.</summary>
+    private static ObjectAce ConditionalAutoenroll(AceQualifier qualifier) =>
+        new(AceFlags.None, qualifier, accessMask: 0x100, new SecurityIdentifier(EnrollmentIdentity), ObjectAceFlags.ObjectAceTypePresent, new Guid(Autoenroll), Guid.Empty, isCallback: true, opaque: null);
+
+    private static ObjectAce AllowAutoenroll(string sid) =>
+        new(AceFlags.None, AceQualifier.AccessAllowed, accessMask: 0x100, new SecurityIdentifier(sid), ObjectAceFlags.ObjectAceTypePresent, new Guid(Autoenroll), Guid.Empty, isCallback: false, opaque: null);
+
+    [Fact]
+    public void A_conditional_allow_of_Autoenroll_may_hold_since_its_condition_is_not_evaluated()
+    {
+        // The closed side of an exclusion is excluding: a condition that may hold may grant.
+        Assert.True(MayAutoenroll(Descriptor(4, ConditionalAutoenroll(AceQualifier.AccessAllowed))));
+    }
+
+    [Fact]
+    public void A_conditional_deny_of_Autoenroll_does_not_stop_the_allow_after_it()
+    {
+        // A condition that may not hold may not deny either, so the allow after it decides.
+        Assert.True(MayAutoenroll(Descriptor(4, ConditionalAutoenroll(AceQualifier.AccessDenied), AllowAutoenroll(EnrollmentIdentity))));
+        Assert.False(MayAutoenroll(Descriptor(4, ConditionalAutoenroll(AceQualifier.AccessDenied))));
+    }
+
+    [Fact]
+    public void A_DACL_it_cannot_read_may_hold_Autoenroll()
+    {
+        RawSecurityDescriptor descriptor = Descriptor(5, Allow(Stranger));
+
+        Assert.NotNull(EnrollAccessCheck.DefectOf(descriptor));
+        Assert.True(MayAutoenroll(descriptor));
+        Assert.False(EnrollAccessCheck.IsGranted(descriptor, s_token));
+    }
+
     [Fact]
     public void Refuses_a_compound_entry_rather_than_passing_over_it()
     {

@@ -149,17 +149,19 @@ Microsoft's trademarks to suggest that this product comes from or is endorsed
 by Microsoft.
 
 --------------------------------------------------------------------------------
-Wix4UtilCA_X64 and IisCA_X64 (Microsoft Reciprocal License)
+WiX Toolset custom action libraries (Microsoft Reciprocal License)
 --------------------------------------------------------------------------------
 Copyright (c) .NET Foundation and contributors.
 https://github.com/wixtoolset/wix
 
-The installer package embeds, unmodified, two custom action libraries of the
-WiX Toolset: Wix4UtilCA_X64, from WixToolset.Util.wixext 5.0.2, and
-IisCA_X64, from WixToolset.Iis.wixext 5.0.2. They run during installation and
+The installer package embeds, unmodified, six custom action files of the WiX
+Toolset: Wix4UtilCA_X64, from WixToolset.Util.wixext 5.0.2; IisCA_X64, from
+WixToolset.Iis.wixext 5.0.2; and Wix4NetFxCA_X64 with Wix4NetCheck_x64,
+Wix4NetCheck_x86 and Wix4NetCheck_arm64, the .NET runtime check it starts,
+from WixToolset.Netfx.wixext 5.0.2. They run during installation and
 uninstallation and leave nothing in the installation folder.
 
-These two files are governed by the Microsoft Reciprocal License (MS-RL), not
+These six files are governed by the Microsoft Reciprocal License (MS-RL), not
 by the Apache License 2.0. The licence text is in
 ThirdPartyLicences\WiX-Toolset-MS-RL.txt. Their source code is available under
 that licence at https://github.com/wixtoolset/wix, at the tag v5.0.2. The rest

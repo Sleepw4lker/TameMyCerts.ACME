@@ -361,6 +361,12 @@ public sealed partial class OrderFinalization(
             case CertificationAuthoritySubmissionOutcome.StoppedAfterLostIntent:
                 return OrderFinalizationResult.Completed;
 
+            case CertificationAuthoritySubmissionOutcome.OutcomeUnknown:
+                // The request may be at the Certification Authority the intent names, and nobody
+                // will collect it: recorded as the orphan sweep would record it, at once.
+                // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
+                return await outcomes.RecordAsync(new FinalizationOutcome.Orphaned(order, clock.GetUtcNow().UtcDateTime), CancellationToken.None).ConfigureAwait(false);
+
             case CertificationAuthoritySubmissionOutcome.AllUnreached(var busy):
                 // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
                 return await outcomes.RecordAsync(new FinalizationOutcome.Unreached(order, busy), CancellationToken.None).ConfigureAwait(false);
@@ -588,6 +594,18 @@ public sealed partial class OrderFinalization(
             Message = "Submitting Order {OrderId} to Certification Authority {CertificationAuthority} failed. CSR hash {CsrHash}. " +
                 "The next Certification Authority publishing the Certificate Template is tried, if there is one.")]
         public static partial void SubmissionFailed(
+            ILogger logger,
+            Exception exception,
+            string orderId,
+            string certificationAuthority,
+            string csrHash);
+
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "Submitting Order {OrderId} to Certification Authority {CertificationAuthority} failed in a way that may have " +
+                "left the request there. CSR hash {CsrHash}. No other Certification Authority is tried, so that no second " +
+                "certificate is issued for it, and the Order fails as an orphaned submission.")]
+        public static partial void SubmissionOutcomeUnknown(
             ILogger logger,
             Exception exception,
             string orderId,

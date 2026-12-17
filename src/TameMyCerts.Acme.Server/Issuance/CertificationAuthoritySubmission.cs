@@ -9,7 +9,8 @@ namespace TameMyCerts.Acme.Server.Issuance;
 
 /// <summary>
 /// Submits a finalized Order to the Certification Authorities publishing its Certificate Template, in
-/// the order <see cref="CertificationAuthorityChoice"/> gave them, until one answers (ADR 0061).
+/// the order <see cref="CertificationAuthorityChoice"/> gave them, until one answers or may have
+/// received it (ADR 0061).
 /// </summary>
 /// <remarks>
 /// Called only once the intent to submit is written: from then on the work runs to completion, so
@@ -27,7 +28,7 @@ internal sealed class CertificationAuthoritySubmission(
 {
     /// <summary>
     /// Submits the CSR to each Certification Authority in <paramref name="publishers"/> in turn,
-    /// until one answers, and says how it ended.
+    /// until one answers or may have received it, and says how it ended.
     /// </summary>
     public async Task<CertificationAuthoritySubmissionOutcome> SubmitAsync(
         Order order,
@@ -71,6 +72,10 @@ internal sealed class CertificationAuthoritySubmission(
                 }
             }
 
+            // Whether the request was handed to this Certification Authority: from then on, a failure
+            // that is not provably undelivered may have left it there.
+            bool sent = false;
+
             try
             {
                 // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
@@ -83,6 +88,7 @@ internal sealed class CertificationAuthoritySubmission(
                 // the intent is written, and the work runs to completion (ADR 0061).
                 // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
                 using IDisposable place = await callLimit.EnterAsync(configurationString, CancellationToken.None).ConfigureAwait(false);
+                sent = true;
 
                 // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
                 result = await certificationAuthority
@@ -120,13 +126,27 @@ internal sealed class CertificationAuthoritySubmission(
                 refusals.Add($"{name}: {exception.Message}");
                 refusalCode = exception.HResult;
             }
+            catch (Exception exception) when (sent && exception is not CertificationAuthorityUnreachableException)
+            {
+                // Not an answer, and not provably undelivered either: a timeout, a call that broke
+                // midway or an error the Certification Authority threw may have left the request
+                // there. Sending it to the next one could issue a second certificate for the Order,
+                // so no other Certification Authority is tried, the intent keeps naming this one,
+                // and the Order fails as a submission whose outcome was never recorded (ADR 0061).
+                // This one is not marked unreachable: it most likely answered, with an error, and
+                // the next probe says how it stands.
+                OrderFinalization.Log.SubmissionOutcomeUnknown(logger, exception, order.Id, name, request.Hash);
+
+                return new CertificationAuthoritySubmissionOutcome.OutcomeUnknown();
+            }
             catch (Exception exception)
             {
-                // Not an answer: the next Certification Authority publishing the template is tried,
-                // and this one is passed over until a probe reaches it again (ADR 0061). Only a
-                // submission that provably never arrived is counted as such, because only that can
-                // leave the Order ready; any other failure may have been the Certification
-                // Authority's own, and fails the Order like an answer would.
+                // Nothing arrived: the transport provably never delivered it, or it was never sent
+                // because the Certification Authority's address could not be looked up. The next
+                // Certification Authority publishing the template is tried, and this one is passed
+                // over until a probe reaches it again (ADR 0061). Only a submission the transport
+                // provably never delivered is counted as never arrived, because only that can leave
+                // the Order ready.
                 OrderFinalization.Log.SubmissionFailed(logger, exception, order.Id, name, request.Hash);
                 reachability.MarkUnreachable(name, clock.GetUtcNow(), exception.Message);
                 // Stryker disable once String: the failures are only counted; their text is never read.

@@ -68,11 +68,11 @@ public sealed class DnsClientResolver : IDnsResolver
                 .QueryAsync(name, QueryTypeOf(type), cancellationToken: cancellationToken)
                 .ConfigureAwait(false));
         }
-        catch (DnsResponseException exception)
+        catch (Exception exception) when (DnsQueryFailures.Of(exception) is { } failure)
         {
             // DnsClient.NET's message for a resolver it could not reach lists the host's resolvers,
             // so only the classification is passed on to the Challenge (ADR 0086).
-            throw DnsQueryFailures.Of(exception);
+            throw failure;
         }
     }
 

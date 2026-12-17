@@ -517,12 +517,86 @@ public sealed class CertificationAuthorityClientTests
         Assert.Equal(unchecked((int)0x800706BE), result.LastStatus);
     }
 
+    [Fact]
+    public async Task A_submission_reads_the_CAs_name_over_the_same_object_before_it_sends_anything()
+    {
+        await SubmitAsync();
+
+        FakeCertificationAuthorityInterop.FakeCertificateRequest request = Assert.Single(_interop.OpenedRequests);
+        Assert.Equal((6, 0, 4), Assert.Single(request.PropertiesRead));
+        Assert.NotNull(request.Submitted);
+    }
+
     [Theory]
     [InlineData(unchecked((int)0x800706BA))]
     [InlineData(unchecked((int)0x800706BB))]
     [InlineData(unchecked((int)0x8007274D))]
     [InlineData(unchecked((int)0x80072751))]
-    public async Task A_submission_that_never_reached_the_CA_fails_as_unreachable(int hresult)
+    public async Task A_CA_that_does_not_answer_its_name_was_sent_nothing_and_fails_the_submission_as_unreachable(int hresult)
+    {
+        // Nothing has been sent when the name is read, so any transport failure there proves the
+        // request never arrived: the caller may go on to another publisher (ADR 0061).
+        _interop.Response.PropertyFailure = ComFailure("The RPC server is unavailable.", hresult);
+
+        CertificationAuthorityUnreachableException failure =
+            await Assert.ThrowsAsync<CertificationAuthorityUnreachableException>(() => SubmitAsync());
+
+        Assert.Equal(hresult, failure.HResult);
+        FakeCertificationAuthorityInterop.FakeCertificateRequest request = Assert.Single(_interop.OpenedRequests);
+        Assert.Null(request.Submitted);
+        Assert.True(request.Disposed);
+    }
+
+    [Fact]
+    public async Task A_CA_that_refuses_its_name_to_the_Enrollment_Identity_is_sent_nothing_and_refuses_the_submission()
+    {
+        _interop.Response.PropertyFailure = ComFailure("Denied by Policy Module", unchecked((int)0x80094011));
+
+        await Assert.ThrowsAsync<EnrollmentRefusedException>(() => SubmitAsync());
+
+        Assert.Null(Assert.Single(_interop.OpenedRequests).Submitted);
+    }
+
+    [Fact]
+    public async Task A_CA_whose_name_read_fails_any_other_way_is_sent_nothing_and_keeps_its_own_error()
+    {
+        _interop.Response.PropertyFailure = ComFailure("The remote procedure call failed.", unchecked((int)0x800706BE));
+
+        System.Runtime.InteropServices.COMException failure =
+            await Assert.ThrowsAsync<System.Runtime.InteropServices.COMException>(() => SubmitAsync());
+
+        Assert.Equal(unchecked((int)0x800706BE), failure.HResult);
+        Assert.Null(Assert.Single(_interop.OpenedRequests).Submitted);
+    }
+
+    [Fact]
+    public async Task A_name_read_failing_with_a_transport_code_outside_COM_is_not_a_transport_failure()
+    {
+        _interop.Response.PropertyFailure = new InvalidOperationException("Not the CA.") { HResult = unchecked((int)0x800706BA) };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SubmitAsync());
+    }
+
+    [Fact]
+    public async Task A_CA_that_answered_its_name_and_then_is_unavailable_to_the_submission_may_have_the_request()
+    {
+        // What the lab saw when the Certification Authority died with the call inside it (#1907):
+        // RPC_S_SERVER_UNAVAILABLE from Submit, after it had answered. It is left as it came, so
+        // the caller records an outcome nobody knows and sends the request nowhere else (ADR 0128).
+        _interop.Response.SubmitFailure = ComFailure("The RPC server is unavailable.", unchecked((int)0x800706BA));
+
+        System.Runtime.InteropServices.COMException failure =
+            await Assert.ThrowsAsync<System.Runtime.InteropServices.COMException>(() => SubmitAsync());
+
+        Assert.Equal(unchecked((int)0x800706BA), failure.HResult);
+        Assert.True(Assert.Single(_interop.OpenedRequests).Disposed);
+    }
+
+    [Theory]
+    [InlineData(unchecked((int)0x800706BB))]
+    [InlineData(unchecked((int)0x8007274D))]
+    [InlineData(unchecked((int)0x80072751))]
+    public async Task A_submission_refused_before_the_call_was_taken_fails_as_unreachable(int hresult)
     {
         // The call itself failing in the transport is not a disposition, and nothing was delivered:
         // the caller may go on to another publisher or leave the Order ready (ADR 0061).

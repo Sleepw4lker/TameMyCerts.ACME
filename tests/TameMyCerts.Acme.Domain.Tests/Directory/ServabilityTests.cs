@@ -189,6 +189,52 @@ public sealed class ServabilityTests
     }
 
     [Fact]
+    public void Reports_a_Certificate_Template_the_Enrollment_Identity_may_autoenroll_on()
+    {
+        Assert.Equal(
+            ServabilityDefect.AutoenrollPermissionGranted,
+            Servability.TemplateDefectOf(Servable() with { AutoenrollPermitted = true }));
+    }
+
+    [Fact]
+    public void Reports_a_Certificate_Template_whose_renewals_take_the_subject_from_the_existing_certificate()
+    {
+        Assert.Equal(
+            ServabilityDefect.ExistingCertificateSuppliesSubject,
+            Servability.TemplateDefectOf(Servable() with { ExistingCertificateSuppliesSubject = true }));
+    }
+
+    [Fact]
+    public void The_template_for_the_ACME_Servers_own_HTTPS_certificate_is_not_Servable_without_its_manager_approval()
+    {
+        // The guide's AcmeHostHttps: an Offline Template the Enrollment Identity enrolls on, renewing
+        // from the existing certificate's names. Its manager approval is not the only thing keeping it
+        // unserved, and is not what an administrator is told stops it (ADR 0123).
+        CertificateTemplate hostHttps = TestTemplates.Servable("AcmeHostHttps") with { ExistingCertificateSuppliesSubject = true, RequiresManagerApproval = true };
+
+        Assert.Equal(ServabilityDefect.ExistingCertificateSuppliesSubject, Servability.TemplateDefectOf(hostHttps));
+        Assert.Equal(
+            ServabilityDefect.ExistingCertificateSuppliesSubject,
+            Servability.TemplateDefectOf(hostHttps with { RequiresManagerApproval = false }));
+        Assert.Equal(
+            ServabilityDefect.AutoenrollPermissionGranted,
+            Servability.TemplateDefectOf(hostHttps with { RequiresManagerApproval = false, AutoenrollPermitted = true }));
+        Assert.Equal(
+            ServabilityDefect.AutoenrollPermissionGranted,
+            Servability.TemplateDefectOf(hostHttps with { RequiresManagerApproval = false, ExistingCertificateSuppliesSubject = false, AutoenrollPermitted = true }));
+    }
+
+    [Fact]
+    public void The_Request_Agent_template_is_still_refused_for_building_its_subject_from_the_directory()
+    {
+        // The guide grants the host Autoenroll on it; it was never an Offline Template, and that
+        // remains what the Readiness Report says about it.
+        CertificateTemplate requestAgent = TestTemplates.Servable("AcmeRequestAgent") with { IsOfflineTemplate = false, AutoenrollPermitted = true };
+
+        Assert.Equal(ServabilityDefect.NotOfflineTemplate, Servability.TemplateDefectOf(requestAgent));
+    }
+
+    [Fact]
     public void Reports_the_missing_Enroll_permission_first_when_several_defects_apply()
     {
         // Precedence is fixed so the reported defect is stable: an administrator granting Enroll and

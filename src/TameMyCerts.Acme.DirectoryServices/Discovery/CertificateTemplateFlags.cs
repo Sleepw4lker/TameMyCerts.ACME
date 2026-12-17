@@ -10,6 +10,14 @@ internal static class CertificateTemplateFlags
     public const int EnrolleeSuppliesSubject = 0x00000001;
 
     /// <summary>
+    /// <c>CT_FLAG_OLD_CERT_SUPPLIES_SUBJECT_AND_ALT_NAME</c> in <c>msPKI-Certificate-Name-Flag</c>
+    /// ([MS-CRTD] 2.28): a renewal request takes its subject and alternative names from the
+    /// certificate it renews, which is how autoenrollment renews a template's certificates, and
+    /// never ACME (ADR 0123).
+    /// </summary>
+    public const int OldCertificateSuppliesSubjectAndAltName = 0x00000008;
+
+    /// <summary>
     /// <c>CT_FLAG_PEND_ALL_REQUESTS</c> in <c>msPKI-Enrollment-Flag</c>: the template requires
     /// manager approval and so produces Pending Requests (ADR 0011).
     /// </summary>

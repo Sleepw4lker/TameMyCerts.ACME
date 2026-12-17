@@ -34,3 +34,10 @@
 # The Certificate Template exports ldifde wrote, committed as they came: ldifde reads CRLF, so the
 # working tree keeps it (the index holds LF, as for every text file).
 tests/Interoperability/Lab/*.ldf text eol=crlf
+
+# Pull requests record their CHANGELOG entries as fragments in changelog.d (ADR 0127), not in this
+# file. Where two branches still both add lines at the same place in it (a release branch, an old
+# branch), union keeps both sides' lines instead of reporting a conflict, in a local git merge only:
+# Forgejo's mergeability check does not apply merge drivers (mRemoteUG measured it on Forgejo
+# 17.0.2), so a pull request in that state is still shown as conflicting.
+CHANGELOG.md merge=union

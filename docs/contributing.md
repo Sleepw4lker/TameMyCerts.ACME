@@ -4,7 +4,7 @@
 
 Windows and the **.NET 10 SDK** (<https://dotnet.microsoft.com/en-us/download/dotnet/10.0>), for
 .NET 10, the long-term support release the product targets: it follows those releases only, and
-ADR 0120 says when it moves to the next one and what the move changes. `global.json` requires SDK 10.0.404, the one CI builds with, or a later released 10.0.x, and the
+ADR 0120 says when it moves to the next one and what the move changes. `global.json` requires SDK 10.0.405, the one CI builds with, or a later released 10.0.x, and the
 build uses the newest 10.0.x installed. A newer major SDK alone does not build the repository, by
 design: the SDK supplies the compiler and the analyzers, so local builds use the same SDK as CI
 (ADR 0032). That is all: `git clone`, `dotnet tool restore`, `dotnet build`, and the fast test
@@ -289,6 +289,15 @@ its folder: `dotnet tool run dotnet-stryker --config-file ../../build/stryker/<P
 with "long run" chosen instead, the same workflow runs the long run of the seeded mutation suites
 described under the test tiers.
 
+A `v*` tag also runs the `packages` job, which blocks the draft release while a NuGet package is
+outdated or known to be vulnerable, and `.forgejo/workflows/packages.yml` runs the same check on
+`main` once a month; both are described under *Package currency* below. The `packages` job also
+blocks the draft while a changelog fragment is left in `changelog.d/` (see *Releasing*). The check
+that every fragment would collect runs on every run instead: in `conventions` on a code change, in
+`documentation` on a documentation-only one, which is what a pull request that only adds a fragment
+is. The collector's own tests (`build/Collect-Changelog.Tests.ps1`) run with the other Pester tests
+of `build/` in `conventions`.
+
 #### Testing a branch in the lab
 
 The lab does not need a merge to test a change. Once your pull request (or a run you started by
@@ -310,40 +319,98 @@ with a fourth field of 0.
 
 ### Releasing
 
-Every pull request with a user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md`
-(ADR 0033), so the notes of a release are already written when it is cut. The first such pull request
-after a release adds the `## [Unreleased]` heading above the newest release's section; a released
-`CHANGELOG.md` has none, so the User Guide built from it shows no empty section. Until 1.0.0 is
-tagged, no entries are added: the prose of the `## [1.0.0]` section is the first release's notes, a
-change that makes it wrong edits it, and step 2 sets that section's date rather than renaming
-`## [Unreleased]`.
+The notes of a release are its section of `CHANGELOG.md` (ADR 0033), and they are already written
+when it is cut: every pull request with a user-visible change writes its entry in the same pull
+request. It does not edit `CHANGELOG.md`, though. Each pull request adds a fragment of its own to
+`changelog.d/`, so that two open pull requests never conflict over the changelog, and the release
+collects the fragments into `CHANGELOG.md` (ADR 0127). Internal-only work (refactors, CI, tests)
+needs no fragment.
+
+A fragment is named `changelog.d/<issue>-<words>.<section>.md`: the issue the change answers, a few
+lowercase words joined by dashes, and its Keep a Changelog section, one of `added`, `changed`,
+`deprecated`, `removed`, `fixed` or `security`. It holds one or more entries written as
+`CHANGELOG.md` writes them: `- ` in the first column, continuation lines indented by two spaces,
+wrapped as the file is, no blank line between entries. Write it for the people running the ACME
+Server, not as a copy of the commit message. `CHANGELOG.md` is part of the User Guide, so a fragment
+holds ASCII punctuation only (see *Documentation is tested too*).
+`./build/Collect-Changelog.ps1 -WhatIf` checks every fragment and shows where it would go, changing
+nothing; every CI run does the same, and fails on a misnamed fragment, an unknown section, an empty fragment, a line that is
+neither an entry nor its continuation, or a typographic character. `changelog.d/README.md` says the
+same for anyone who finds the folder first.
 
 1. Repeat the User Guide review of issue #1245 against the commit you are about to release: four
    read-only reviewers (gaps between the code and the guide, a Windows administrator new to ACME, an
    ACME administrator new to AD CS, terminology), every finding checked against the text before it is
    listed, and one list of them for the maintainer to triage. What blocks or misleads is fixed
    before the tag; what could be checked mechanically becomes a `DocumentationTests` test.
-2. In a pull request of its own, rename `## [Unreleased]` to the version and the day, as in
-   `## [1.2.0] - 2027-03-01`, without a new `## [Unreleased]` above it. Merge it.
-3. Check the newest Nightly Run of the TameMyCerts-Pester-Tests repository: it must be green, and
+2. Bring the packages up to date: run `build/Update-Packages.ps1`, open a pull request with what it
+   changed, and merge it (see *Package currency* below). Skip this when the script's `-Check`
+   finds nothing outdated and nothing known to be vulnerable.
+3. In a pull request of its own, set the version heading. Start by running
+   `./build/Collect-Changelog.ps1`: it moves every fragment of `changelog.d/` under its section of
+   `## [Unreleased]` in `CHANGELOG.md` (creating the section, or `## [Unreleased]` itself, where it
+   is missing), after the entries already there and ordered by file name, and deletes the
+   fragments; it commits nothing. Review the section with `git diff` and tidy it, then rename
+   `## [Unreleased]` to the version and the day, as in `## [1.2.0] - 2027-03-01`, without a new
+   `## [Unreleased]` above it. Merge it.
+4. Check the newest Nightly Run of the TameMyCerts-Pester-Tests repository: it must be green, and
    it must have run on the very commit you are about to tag, not on an earlier one.
-4. Tag the merge commit `v<major>.<minor>.<patch>` and push the tag. There are no pre-releases.
-5. The tagged build drafts a Forgejo release with that section of `CHANGELOG.md` as its notes
+5. Tag the merge commit `v<major>.<minor>.<patch>` and push the tag. There are no pre-releases.
+6. The tagged build drafts a Forgejo release with that section of `CHANGELOG.md` as its notes
    (`build/Get-ReleaseNotes.ps1`) and four assets: the signed MSI, the installation template
    `Install-AcmeServer.cmd`, and the User Guide as an HTML page and a PDF. A tag whose version has
-   no section drafts nothing. Review the draft; the notes can still be edited there.
-6. Optionally, run *Publish to GitHub* by hand with the tag and `dry_run` on, to see exactly what
+   no section drafts nothing, and so does a tag at which a package is outdated or known to be
+   vulnerable: the `packages` job fails, and the release waits for an upgrade pull request and the
+   tag set again on its merge commit. The same job fails while a fragment is left in `changelog.d/`
+   (`./build/Collect-Changelog.ps1 -AssertCollected`), since its entry would be missing from the
+   notes: collect it in a pull request and tag that merge commit instead. Review the draft; the
+   notes can still be edited there.
+7. Optionally, run *Publish to GitHub* by hand with the tag and `dry_run` on, to see exactly what
    would be published. A draft's assets cannot be downloaded, so a dry run against the draft does
    not scan them for denylisted text; it says so, and the real run scans every text asset after the
    draft is published and before anything is pushed.
-7. Publish the draft. That fires `.forgejo/workflows/publish-github.yml`, which pushes the
+8. Publish the draft. That fires `.forgejo/workflows/publish-github.yml`, which pushes the
    allowlisted tree (`.forgejo/github-sync/include`) to GitHub as one commit with the tag, and
    creates the GitHub release with the notes, the SHA256s, the MSI and the installation template.
    The GitHub release carries no part of the User Guide: the HTML page is published at
-   docs.tamemycerts.com only (step 8), and the PDF stays on the Forgejo release (ADR 0040).
-8. Upload the User Guide's HTML page from the Forgejo release to docs.tamemycerts.com, by hand.
+   docs.tamemycerts.com only (step 9), and the PDF stays on the Forgejo release (ADR 0040).
+9. Upload the User Guide's HTML page from the Forgejo release to docs.tamemycerts.com, by hand.
 
 The User Guide cites no ADRs, because its readers never see them; this document and the code may.
+
+#### Package currency
+
+A release ships with current NuGet packages (ADR 0126). `build/Update-Packages.ps1` moves every
+`PackageVersion` in `Directory.Packages.props` and every tool in `.config/dotnet-tools.json` to the
+newest version its rules allow and regenerates every `packages.lock.json`:
+
+- stable versions only, never a prerelease or an unlisted version;
+- the packages of the .NET release line (the script lists them: the runtime's and ASP.NET Core's
+  libraries, EF Core and `dotnet-ef`, the .NET extensions) stay on the major version of the target
+  framework, today 10;
+- every other package takes the newest minor or patch of its current major. A newer major is
+  listed, never applied: it gets a pull request and a decision of its own.
+
+It refuses to start unless `dotnet --version` is exactly the SDK `global.json` names, because a lock
+file regenerated with a newer SDK can differ from what CI restores, and the locked restore then
+fails. On a machine with a newer SDK, install the pinned one into a folder of its own and pass that
+folder's `dotnet` as `-DotNet`. Its output lists every change, old and new version, every newer
+major it left alone, and whether the packages serviced with the .NET runtime moved; when they did,
+check whether the runtime the installer requires should move with them. The upgrade pull request
+goes through the full build like any other.
+
+`build/Update-Packages.ps1 -Check` changes nothing and fails when a package or tool is outdated, or
+when a package any lock file holds, direct or transitive, or a tool is known to be vulnerable in
+nuget.org's vulnerability database. Two places run it:
+
+- the `packages` job of `build.yml`, on a `v*` tag only; the job that drafts the release waits for
+  it, so a release cannot be drafted with outdated or vulnerable packages;
+- `.forgejo/workflows/packages.yml`, every month on the Wednesday after Patch Tuesday, on `main`.
+  It only reports: a red run means that packages are outdated or a new advisory names one of them,
+  and the answer is an upgrade pull request made with the script. On every other Wednesday the
+  scheduled run ends at once, green.
+
+Neither check fails on a newer major version alone; both list it in the log.
 
 #### The standing rules
 
@@ -352,8 +419,8 @@ A release is a promise about what is installed, so what it shipped is changed on
 - A changed decision gets a new ADR. The old ADR's `Status:` line becomes
   `Superseded by ADR NNNN`, or `Accepted, amended by ADR NNNN` when only part of it changes, and
   its body is never edited again. A removed ADR's number is retired and never reused.
-- A user-visible change is a new entry in its own release's section of `CHANGELOG.md`, never an
-  edit of a released one.
+- A user-visible change is a new entry in its own release's section of `CHANGELOG.md`, written as a
+  fragment in `changelog.d/` and collected at the release, never an edit of a released one.
 - A schema change adds a migration (see *Schema changes* below).
 - An Audit Event whose payload changes bumps its version, and the committed manifest is
   regenerated (`build/Build-AuditChannel.ps1`).

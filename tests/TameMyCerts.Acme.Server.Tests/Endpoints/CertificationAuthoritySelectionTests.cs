@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using TameMyCerts.Acme.Domain.Auditing;
 using TameMyCerts.Acme.Domain.Issuance;
+using TameMyCerts.Acme.Domain.Orders;
 using TameMyCerts.Acme.Persistence.Stores;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
@@ -205,10 +206,10 @@ public sealed class CertificationAuthoritySelectionTests
     [Fact]
     public async Task When_a_failure_is_not_known_to_have_never_arrived_the_Order_fails_naming_each_failure()
     {
-        // Anything but a transport failure may have been the Certification Authority's own, and
-        // the Order fails as it does for an answer (ADR 0061).
+        // Only a transport failure counts as never arrived; Contoso's address cannot even be looked
+        // up, so the Order is not left ready, and it fails as it does for an answer (ADR 0061).
         using AcmeServerHarness harness = Harness();
-        harness.CertificationAuthorityClient.SubmitFailures[s_contoso] = new InvalidOperationException("Contoso is down.");
+        harness.CertificationAuthorityClient.ConfigurationStrings.Remove(Contoso);
         harness.CertificationAuthorityClient.SubmitFailures[s_fabrikam] = new CertificationAuthorityUnreachableException("Fabrikam is down.");
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
@@ -224,6 +225,68 @@ public sealed class CertificationAuthoritySelectionTests
         Assert.DoesNotContain("is down", failed.Body);
         Assert.Contains(" Place a new Order.", failed.Body);
         Assert.Empty(harness.CertificationAuthorityClient.Submissions);
+    }
+
+    [Fact]
+    public async Task A_submission_that_may_have_reached_its_Certification_Authority_fails_the_Order_as_orphaned_and_goes_to_no_other()
+    {
+        // RPC_S_CALL_FAILED: the call broke after the CA may have received it. The same request
+        // sent to the next Certification Authority could be issued twice, so the Order fails and
+        // keeps naming the one that may hold it, and the administrator is told where to look for
+        // it (ADR 0061). Which one is tried first is random, so the first submission fails
+        // whichever it reaches, and the other would issue. A probe round has reached both first,
+        // so that marking the one that failed unreachable would be announced.
+        using AcmeServerHarness harness = Harness();
+        await harness.RunAllCyclesAsync(TestContext.Current.CancellationToken);
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+        harness.CertificationAuthorityClient.WhileSubmitting = _ =>
+            harness.CertificationAuthorityClient.Submissions.Count == 1
+                ? throw new InvalidOperationException("The remote procedure call failed. 0x800706BE")
+                : Task.CompletedTask;
+        AcmeResponse order = await client.MakeReadyAsync(harness, TestContext.Current.CancellationToken, ("dns", DnsName));
+        using ECDsa key = CertificateSigningRequests.NewKey();
+        byte[] csr = CertificateSigningRequests.WithoutSubject(key, DnsName);
+
+        AcmeResponse failed = await client.FinalizeAsync(order, csr, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, failed.StatusCode);
+        Assert.StartsWith("""{"status":"invalid",""", failed.Body);
+        Assert.Contains(
+            "\"error\":{\"type\":\"urn:ietf:params:acme:error:serverInternal\",\"detail\":\"The ACME Server lost track of this Order's submission to the Certification Authority. Place a new Order.\"}",
+            failed.Body);
+        CertificateSubmission first = Assert.Single(harness.CertificationAuthorityClient.Submissions);
+        string firstName = first.ConfigurationString == s_contoso ? Contoso : Fabrikam;
+        Assert.Empty(harness.CertificationAuthorityClient.Issued);
+        await using AsyncServiceScope scope = harness.Services.CreateAsyncScope();
+        Order? stored = await scope.ServiceProvider
+            .GetRequiredService<OrderStore>()
+            .FindByIdAsync(order.Location![(order.Location!.LastIndexOf('/') + 1)..], TestContext.Current.CancellationToken);
+        Assert.Equal(OrderStatus.Invalid, stored!.Status);
+        Assert.Equal(firstName, stored.CertificationAuthorityName);
+        AuditEvent orphaned = harness.AuditSink.One(AuditEvents.SubmissionOrphaned);
+        Assert.Equal(firstName, orphaned.Field(AuditFieldNames.CertificationAuthority));
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(csr)), orphaned.Field(AuditFieldNames.CsrHash));
+        Assert.Empty(harness.AuditSink.Of(AuditEvents.CertificationAuthorityUnreachable));
+    }
+
+    [Fact]
+    public async Task A_Certification_Authority_whose_address_cannot_be_looked_up_is_passed_over_for_the_next()
+    {
+        // Nothing is sent to a Certification Authority whose configuration string is not known, so
+        // nothing can be issued twice and the next one publishing the template is tried. Fabrikam's
+        // probe fails, so that it is tried last and Contoso's lookup fails first.
+        using AcmeServerHarness harness = Harness();
+        harness.CertificationAuthorityClient.ProbeFailures[s_fabrikam] = new InvalidOperationException("The RPC server is unavailable.");
+        await harness.RunAllCyclesAsync(TestContext.Current.CancellationToken);
+        harness.CertificationAuthorityClient.ConfigurationStrings.Remove(Contoso);
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        AcmeResponse finalized = await IssueAsync(harness, client, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, finalized.StatusCode);
+        Assert.Equal(s_fabrikam, Assert.Single(harness.CertificationAuthorityClient.Submissions).ConfigurationString);
     }
 
     /// <summary>What the adapter throws when the CA answers CERTSRV_E_ENROLL_DENIED: reached, and refusing this identity.</summary>
@@ -355,7 +418,7 @@ public sealed class CertificationAuthoritySelectionTests
     {
         using AcmeServerHarness harness = Harness();
         harness.CertificationAuthorityClient.SubmitFailures[s_contoso] = Refusal(Contoso);
-        harness.CertificationAuthorityClient.SubmitFailures[s_fabrikam] = new InvalidOperationException("Fabrikam is down.");
+        harness.CertificationAuthorityClient.SubmitFailures[s_fabrikam] = new CertificationAuthorityUnreachableException("Fabrikam is down.");
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 

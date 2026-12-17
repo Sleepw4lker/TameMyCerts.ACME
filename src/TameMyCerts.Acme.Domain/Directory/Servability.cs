@@ -124,6 +124,19 @@ public static class Servability
             return ServabilityDefect.NotOfflineTemplate;
         }
 
+        // Before manager approval: a template meant for the identity the ACME Server runs as, or
+        // for autoenrollment, is not to be served once its approval is cleared, and an administrator
+        // must not be told that the approval is what stops it (ADR 0123).
+        if (certificateTemplate.AutoenrollPermitted)
+        {
+            return ServabilityDefect.AutoenrollPermissionGranted;
+        }
+
+        if (certificateTemplate.ExistingCertificateSuppliesSubject)
+        {
+            return ServabilityDefect.ExistingCertificateSuppliesSubject;
+        }
+
         if (certificateTemplate.RequiresManagerApproval)
         {
             return ServabilityDefect.RequiresManagerApproval;

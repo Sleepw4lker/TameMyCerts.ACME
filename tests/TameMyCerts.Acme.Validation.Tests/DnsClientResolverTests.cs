@@ -328,23 +328,56 @@ public sealed class DnsClientResolverTests
         Assert.True(thrown is DnsQueryException, $"{shape}: {thrown?.GetType().FullName ?? "no exception"}: {thrown?.Message}");
     }
 
+    [Theory]
+    [MemberData(nameof(UnreadableAnswers))]
+    public async Task Reports_an_answer_from_the_host_s_resolvers_it_cannot_read_as_a_failed_query(
+        string shape,
+        ushort answers,
+        string records)
+    {
+        // DnsClient.NET throws a DnsResponseParseException, which is no DnsResponseException, for most
+        // of them (#1922); one whose owner name points past the end it reads leniently, without one.
+        using var responder = RawDnsResponder.Start(answers, Hex(records));
+
+        Exception? thrown = await Record.ExceptionAsync(() => Resolver(responder.Port)
+            .QueryAsync(Name, DnsRecordType.Txt, TestContext.Current.CancellationToken));
+
+        Assert.True(thrown is null or DnsQueryException, $"{shape}: {thrown?.GetType().FullName ?? "no exception"}: {thrown?.Message}");
+    }
+
+    [Fact]
+    public async Task Reports_an_answer_from_the_host_s_resolvers_to_another_query_as_an_unreadable_failed_query()
+    {
+        // DnsClient.NET throws a DnsXidMismatchException for it, which is no DnsResponseException (#1922).
+        using var responder = RawDnsResponder.Start(0, [], answerAnotherQuery: true);
+
+        Exception? thrown = await Record.ExceptionAsync(() => Resolver(responder.Port)
+            .QueryAsync(Name, DnsRecordType.Txt, TestContext.Current.CancellationToken));
+
+        DnsQueryException failure = Assert.IsType<DnsQueryException>(thrown);
+        Assert.Equal(DnsQueryFailure.Unreadable, failure.Failure);
+    }
+
     private static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", string.Empty, StringComparison.Ordinal));
 
     private static DnsClientResolver AuthoritativeResolver(int port) => new(DnsQueryPolicy.CreateLookupClient(), port, TimeProvider.System);
 
     /// <summary>
     /// Answers the first query on one TCP connection with the header, the question echoed, and the
-    /// record bytes given as they are, announcing <c>answers</c> records.
+    /// record bytes given as they are, announcing <c>answers</c> records; with the ID of another
+    /// query when <c>answerAnotherQuery</c> is set.
     /// </summary>
     private sealed class RawDnsResponder : IDisposable
     {
         private readonly TcpListener _listener;
         private readonly ushort _answers;
         private readonly byte[] _records;
+        private readonly bool _answerAnotherQuery;
         private readonly CancellationTokenSource _stopping = new();
 
-        private RawDnsResponder(TcpListener listener, ushort answers, byte[] records)
+        private RawDnsResponder(TcpListener listener, ushort answers, byte[] records, bool answerAnotherQuery)
         {
+            _answerAnotherQuery = answerAnotherQuery;
             _listener = listener;
             _answers = answers;
             _records = records;
@@ -352,11 +385,11 @@ public sealed class DnsClientResolverTests
 
         public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
-        public static RawDnsResponder Start(ushort answers, byte[] records)
+        public static RawDnsResponder Start(ushort answers, byte[] records, bool answerAnotherQuery = false)
         {
             TcpListener listener = new(IPAddress.Loopback, 0);
             listener.Start();
-            RawDnsResponder responder = new(listener, answers, records);
+            RawDnsResponder responder = new(listener, answers, records, answerAnotherQuery);
             _ = responder.ServeAsync();
 
             return responder;
@@ -392,7 +425,7 @@ public sealed class DnsClientResolverTests
 
                 byte[] response =
                 [
-                    query[0], query[1], (byte)(0x84 | (query[2] & 0x01)), 0x00, 0x00, 0x01,
+                    query[0], (byte)(_answerAnotherQuery ? query[1] ^ 0xFF : query[1]), (byte)(0x84 | (query[2] & 0x01)), 0x00, 0x00, 0x01,
                     (byte)(_answers >> 8), (byte)_answers, 0x00, 0x00, 0x00, 0x00,
                     .. query.AsSpan(12, end - 12),
                     .. _records,

@@ -59,6 +59,20 @@ public enum ServabilityDefect
     /// <summary>The Certificate Template is not an Offline Template.</summary>
     NotOfflineTemplate,
 
+    /// <summary>
+    /// The Enrollment Identity may hold Autoenroll on the Certificate Template, so the template is
+    /// meant for the certificates of the identity the ACME Server runs as, such as its own HTTPS
+    /// certificate, and never for ACME clients (ADR 0123).
+    /// </summary>
+    AutoenrollPermissionGranted,
+
+    /// <summary>
+    /// The Certificate Template renews from the subject and alternative names of the certificate it
+    /// renews (<c>CT_FLAG_OLD_CERT_SUPPLIES_SUBJECT_AND_ALT_NAME</c>), which is meant for
+    /// autoenrollment and never for ACME (ADR 0123).
+    /// </summary>
+    ExistingCertificateSuppliesSubject,
+
     /// <summary>The Certificate Template produces Pending Requests, which the ACME Server does not serve.</summary>
     RequiresManagerApproval,
 

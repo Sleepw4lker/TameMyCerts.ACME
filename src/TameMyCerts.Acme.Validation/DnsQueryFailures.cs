@@ -24,6 +24,27 @@ internal static class DnsQueryFailures
         exception);
 
     /// <summary>
+    /// A failed query to the host's own resolvers, as <see cref="Of(DnsResponseException)"/>; or an
+    /// answer from them that carries the ID of another query or could not be read, which DnsClient.NET
+    /// throws as exceptions of their own (#1922); or <see langword="null"/> for anything else, which is
+    /// passed on as it is.
+    /// </summary>
+    /// <param name="exception">What DnsClient.NET threw.</param>
+    public static DnsQueryException? Of(Exception exception) => exception switch
+    {
+        DnsResponseException response => Of(response),
+        DnsXidMismatchException => new DnsQueryException(
+            DnsQueryFailure.Unreadable,
+            "The resolver's answer carries the ID of another query.",
+            exception),
+        DnsResponseParseException => new DnsQueryException(
+            DnsQueryFailure.Unreadable,
+            $"The answer could not be read: {exception.Message}",
+            exception),
+        _ => null,
+    };
+
+    /// <summary>
     /// A failed query to one name server: no answer within <paramref name="queryTimeout"/>, a refused
     /// connection, a connection that could not be made or broke off, or an answer that could not be
     /// read; or <see langword="null"/> for the caller's own cancellation and anything else, which

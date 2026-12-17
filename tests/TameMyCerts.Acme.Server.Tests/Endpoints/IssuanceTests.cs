@@ -565,7 +565,8 @@ public sealed class IssuanceTests
     public async Task A_submission_failing_in_a_way_that_may_have_reached_the_CA_fails_the_Order_with_the_message_it_had()
     {
         // Only a failure known to have been undelivered can leave the Order ready; anything else
-        // may have left a request at the Certification Authority, and ADR 0061 applies.
+        // may have left a request at the Certification Authority, and ADR 0061 applies: the Order
+        // fails as a submission whose outcome was never recorded.
         using AcmeServerHarness harness = Harness();
         using AcmeTestClient client = new(harness);
         (AcmeResponse order, byte[] csr) = await ReadyOrderAsync(harness, client, TestContext.Current.CancellationToken);
@@ -574,12 +575,14 @@ public sealed class IssuanceTests
         AcmeResponse finalized = await client.FinalizeAsync(order, csr, TestContext.Current.CancellationToken);
         AcmeResponse polled = await client.PostAsync(order.Location!, "", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.InternalServerError, finalized.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, finalized.StatusCode);
         Assert.Null(finalized.Header("Retry-After"));
-        Assert.Equal(
-            """{"type":"urn:ietf:params:acme:error:serverInternal","detail":"No Certification Authority took the request. An administrator of this ACME Server can see the cause in its Readiness Report and Diagnostic Log. Place a new Order.","status":500}""",
+        Assert.StartsWith("""{"status":"invalid",""", finalized.Body);
+        Assert.Contains(
+            "\"error\":{\"type\":\"urn:ietf:params:acme:error:serverInternal\",\"detail\":\"The ACME Server lost track of this Order's submission to the Certification Authority. Place a new Order.\"}",
             finalized.Body);
         Assert.StartsWith("""{"status":"invalid",""", polled.Body);
+        Assert.Equal(OrderIdOf(order), harness.AuditSink.One(AuditEvents.SubmissionOrphaned).Field(AuditFieldNames.OrderId));
     }
 
     [Fact]

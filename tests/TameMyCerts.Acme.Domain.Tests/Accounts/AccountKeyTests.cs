@@ -869,4 +869,15 @@ public sealed class AccountKeyTests
 
         Assert.Equal(expected, key.Thumbprint);
     }
+
+    [Theory]
+    [InlineData(new byte[] { 0 }, new byte[] { 0 })]
+    [InlineData(new byte[] { 0, 0, 0 }, new byte[] { 0 })]
+    [InlineData(new byte[] { 0, 0, 1 }, new byte[] { 1 })]
+    [InlineData(new byte[] { 1, 0 }, new byte[] { 1, 0 })]
+    public void Stripping_leading_zeros_keeps_one_octet_of_an_all_zero_value(byte[] value, byte[] expected)
+    {
+        // An empty integer is not a number, so a value of zeros only becomes a single zero octet.
+        Assert.Equal(expected, AccountKey.StripLeadingZeros(value));
+    }
 }

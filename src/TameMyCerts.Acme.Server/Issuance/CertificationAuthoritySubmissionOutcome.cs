@@ -35,6 +35,13 @@ internal abstract record CertificationAuthoritySubmissionOutcome
     internal sealed record Refused(List<string> Failures, List<string> Refusals, int RefusalCode) : CertificationAuthoritySubmissionOutcome;
 
     /// <summary>
+    /// The submission failed after the request was handed to a Certification Authority, in a way
+    /// that does not show whether it arrived: that one may hold it, so no other was tried, and the
+    /// intent still names it. The Order fails as an orphaned submission (ADR 0061).
+    /// </summary>
+    internal sealed record OutcomeUnknown : CertificationAuthoritySubmissionOutcome;
+
+    /// <summary>
     /// The intent could not be rewritten to name the next Certification Authority, because another
     /// writer, normally the orphan sweep, changed the Order: nothing was sent to it, and the Order
     /// stays as that writer left it (ADR 0061).

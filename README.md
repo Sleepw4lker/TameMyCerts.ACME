@@ -3,8 +3,8 @@
 [User Guide](https://docs.tamemycerts.com/acme-server/latest/) | [Report a bug](https://github.com/Sleepw4lker/TameMyCerts.ACME/issues/new/choose) | [Report a vulnerability](SECURITY.md)
 
 The TameMyCerts ACME Server is an **ACME server for Active Directory Certificate Services**,
-speaking the protocol of RFC 8555 (<https://www.rfc-editor.org/rfc/rfc8555.html>), built the way
-Microsoft would build it: Windows Server, IIS, .NET, SQL Server, an MSI package and the Windows Event
+speaking the protocol of RFC 8555 (<https://www.rfc-editor.org/rfc/rfc8555.html>), built entirely on
+the Microsoft platform: Windows Server, IIS, .NET, SQL Server, an MSI package and the Windows Event
 Log. A Windows PKI administrator already knows how to run it.
 
 The documentation, the User Guide, is available at <https://docs.tamemycerts.com/acme-server/latest/>.
@@ -76,7 +76,14 @@ ships.
 - **Hosted in IIS, deliberately, not as a service of its own.**
   - The HTTPS private key never enters the ACME Server's process: HTTP.sys terminates TLS, and the
     key stays in the operating system's key isolation.
-  - IIS moves the binding to a certificate renewed by autoenrollment.
+  - The web server is part of Windows: HTTP.sys parses every request and terminates TLS, and
+    Windows Update patches it with the operating system, without waiting for a release of the ACME
+    Server.
+  - The ACME Server's own HTTPS certificate stays current without an administrator: autoenrollment
+    renews it, and IIS moves the binding to the renewed certificate.
+  - No hand-typed `netsh` commands for the certificate binding or the URL reservation, as a service
+    of its own on HTTP.sys needs, where a missed step after a renewal leaves the old certificate
+    bound until it expires: IIS registers both with HTTP.sys itself.
   - Request Filtering, request limits, IP restrictions and the legacy TLS switch act before any of
     the ACME Server's code runs.
   - The application pool keeps it running, and its health monitoring restarts a failed worker.

@@ -747,6 +747,95 @@ public sealed class DiscoveredCertificationAuthorityCatalogTests
         CertificateTemplate template = _catalog.CertificationAuthorities[0].CertificateTemplates[0];
         Assert.False(template.IsOfflineTemplate);
         Assert.False(template.RequiresManagerApproval);
+        Assert.False(template.ExistingCertificateSuppliesSubject);
+    }
+
+    [Fact]
+    public async Task Reads_renewal_from_the_existing_certificates_names_from_the_certificate_name_flags()
+    {
+        // CT_FLAG_OLD_CERT_SUPPLIES_SUBJECT_AND_ALT_NAME, [MS-CRTD] 2.28 (ADR 0123).
+        Publish(CaName, TemplateName);
+        Template(nameFlags: EnrolleeSuppliesSubject | 0x8);
+
+        await RefreshAsync();
+
+        CertificateTemplate template = Single();
+        Assert.True(template.ExistingCertificateSuppliesSubject);
+        Assert.False(template.AutoenrollPermitted);
+        Assert.Equal(ServabilityDefect.ExistingCertificateSuppliesSubject, Servability.TemplateDefectOf(template));
+    }
+
+    private const string AutoenrollRight = "a05b8cc2-17bc-4802-a710-e7c15ab866a2";
+
+    [Theory]
+    [InlineData($"(OA;;CR;0e10c968-78fb-11d2-90d4-00c04f79dc55;;{MachineAccountSid})(OA;;CR;{AutoenrollRight};;{MachineAccountSid})")]
+    [InlineData($"(OA;;CR;0e10c968-78fb-11d2-90d4-00c04f79dc55;;{MachineAccountSid})(OA;;CR;{AutoenrollRight};;{DomainComputersSid})")]
+    [InlineData($"(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;{DomainComputersSid})")]
+    public async Task A_template_the_Enrollment_Identity_may_autoenroll_on_is_not_Servable(string dacl)
+    {
+        // Directly, through a group as the directory expands it, or through Full Control, which
+        // carries every extended right (ADR 0123).
+        _directory.EnrollmentIdentity = MachineAccount();
+        Publish(CaName, TemplateName);
+        Template(securityDescriptor: Sddl.Bytes("O:BAG:BAD:" + dacl));
+
+        await RefreshAsync();
+
+        CertificateTemplate template = Single();
+        Assert.True(template.EnrollPermitted);
+        Assert.True(template.AutoenrollPermitted);
+        Assert.Equal(ServabilityDefect.AutoenrollPermissionGranted, Servability.TemplateDefectOf(template));
+    }
+
+    [Fact]
+    public async Task A_deny_of_Autoenroll_before_its_allow_leaves_the_template_Servable()
+    {
+        _directory.EnrollmentIdentity = MachineAccount();
+        Publish(CaName, TemplateName);
+        Template(securityDescriptor: Sddl.Bytes(
+            $"O:BAG:BAD:(OD;;CR;{AutoenrollRight};;{MachineAccountSid})(OA;;CR;0e10c968-78fb-11d2-90d4-00c04f79dc55;;{MachineAccountSid})(OA;;CR;{AutoenrollRight};;{DomainComputersSid})"));
+
+        await RefreshAsync();
+
+        CertificateTemplate template = Single();
+        Assert.False(template.AutoenrollPermitted);
+        Assert.Null(Servability.TemplateDefectOf(template));
+    }
+
+    [Fact]
+    public async Task Autoenroll_granted_to_someone_else_leaves_the_template_Servable()
+    {
+        _directory.EnrollmentIdentity = MachineAccount();
+        Publish(CaName, TemplateName);
+        Template(securityDescriptor: Sddl.Bytes(
+            $"O:BAG:BAD:(OA;;CR;0e10c968-78fb-11d2-90d4-00c04f79dc55;;{MachineAccountSid})(OA;;CR;{AutoenrollRight};;S-1-5-21-9000-9000-9000-1234)"));
+
+        await RefreshAsync();
+
+        CertificateTemplate template = Single();
+        Assert.False(template.AutoenrollPermitted);
+        Assert.Null(Servability.TemplateDefectOf(template));
+    }
+
+    [Fact]
+    public async Task The_ACME_Servers_own_HTTPS_template_as_the_guide_describes_it_is_not_Servable_without_its_manager_approval()
+    {
+        // preparing-the-environment.md: Supply in the request, the existing certificate's names on
+        // renewal, Read and Enroll for the host's computer account, which under
+        // ApplicationPoolIdentity is the Enrollment Identity; here without the manager approval.
+        _directory.EnrollmentIdentity = MachineAccount();
+        Publish(CaName, "AcmeHostHttps");
+        Template(
+            name: "AcmeHostHttps",
+            nameFlags: EnrolleeSuppliesSubject | 0x8,
+            securityDescriptor: Sddl.Bytes($"O:BAG:BAD:(A;;LCRPLORC;;;{MachineAccountSid})(OA;;CR;0e10c968-78fb-11d2-90d4-00c04f79dc55;;{MachineAccountSid})"));
+
+        await RefreshAsync();
+
+        CertificateTemplate template = Single();
+        Assert.True(template.EnrollPermitted);
+        Assert.False(template.RequiresManagerApproval);
+        Assert.Equal(ServabilityDefect.ExistingCertificateSuppliesSubject, Servability.TemplateDefectOf(template));
     }
 
     [Fact]

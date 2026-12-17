@@ -148,6 +148,20 @@ public static class ProfileProblems
             "taking it from the request. An ACME client supplies the names it wants certified, so only a template " +
             "configured to supply them in the request can be served.",
 
+        ServabilityDefect.AutoenrollPermissionGranted =>
+            $"The identity this ACME Server runs as holds the Autoenroll permission on Certificate Template " +
+            $"'{certificateTemplate}', directly, through a group, or through All Extended Rights or Full Control. " +
+            "A template it may autoenroll on is meant for that identity's own certificates, such as the ACME " +
+            "Server's HTTPS certificate, and is never served to ACME clients. If the template is meant for ACME " +
+            "clients, take Autoenroll, All Extended Rights and Full Control away from that identity and its groups " +
+            "on the template's Security tab; otherwise nothing needs to change.",
+
+        ServabilityDefect.ExistingCertificateSuppliesSubject =>
+            $"Certificate Template '{certificateTemplate}' takes the subject of a renewal from the certificate it " +
+            "renews, which is meant for autoenrollment and never for ACME, so it is not served. If the template is " +
+            "meant for ACME clients, clear 'Use subject information from existing certificates for autoenrollment " +
+            "renewal requests' on its Subject Name tab; otherwise nothing needs to change.",
+
         ServabilityDefect.RequiresManagerApproval =>
             $"Certificate Template '{certificateTemplate}' requires manager approval, which holds the request " +
             "pending until an administrator acts on it. ACME clients expect a certificate within one exchange, so " +

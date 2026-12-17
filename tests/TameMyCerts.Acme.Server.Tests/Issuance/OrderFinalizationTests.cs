@@ -267,7 +267,7 @@ public sealed class OrderFinalizationTests : IDisposable
         _publishers = [Contoso, Fabrikam];
         int submissions = 0;
         _certificationAuthority.WhileSubmitting = _ => ++submissions == 1
-            ? throw new InvalidOperationException("The policy module stopped answering.")
+            ? throw new EnrollmentRefusedException("The Certification Authority denied the Enroll permission.")
             : Task.CompletedTask;
 
         (OrderFinalizationResult result, Order order) = await FinalizeWhileAsync(SweepFails, at: TheSwitchToTheNextCertificationAuthority);

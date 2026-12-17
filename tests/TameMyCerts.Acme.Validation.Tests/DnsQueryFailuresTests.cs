@@ -27,6 +27,55 @@ public sealed class DnsQueryFailuresTests
         Assert.Same(thrown, failure.InnerException);
     }
 
+    [Theory]
+    [InlineData(DnsResponseCode.ConnectionTimeout, DnsQueryFailure.TimedOut)]
+    [InlineData(DnsResponseCode.ServerFailure, DnsQueryFailure.Unreachable)]
+    public void A_failed_query_to_the_host_s_resolvers_thrown_as_any_exception_is_sorted_the_same(DnsResponseCode code, DnsQueryFailure expected)
+    {
+        Exception thrown = new DnsResponseException(code, "Query 1 => example.test IN NS on 198.51.100.99:53 timed out.");
+
+        DnsQueryException? failure = DnsQueryFailures.Of(thrown);
+
+        Assert.NotNull(failure);
+        Assert.Equal(expected, failure.Failure);
+        Assert.Equal(thrown.Message, failure.Message);
+        Assert.Same(thrown, failure.InnerException);
+    }
+
+    [Fact]
+    public void An_answer_from_the_host_s_resolvers_to_another_query_is_unreadable()
+    {
+        // DnsClient.NET throws this, which is no DnsResponseException, when the answer's ID is not the
+        // query's (#1922).
+        DnsXidMismatchException thrown = new(0x1234, 0x4321);
+
+        DnsQueryException? failure = DnsQueryFailures.Of(thrown);
+
+        Assert.NotNull(failure);
+        Assert.Equal(DnsQueryFailure.Unreadable, failure.Failure);
+        Assert.Equal("The resolver's answer carries the ID of another query.", failure.Message);
+        Assert.Same(thrown, failure.InnerException);
+    }
+
+    [Fact]
+    public void An_answer_from_the_host_s_resolvers_that_cannot_be_parsed_is_unreadable()
+    {
+        DnsResponseParseException thrown = new("Response parser error, 2 bytes available, tried to read 4 bytes at index 12.");
+
+        DnsQueryException? failure = DnsQueryFailures.Of(thrown);
+
+        Assert.NotNull(failure);
+        Assert.Equal(DnsQueryFailure.Unreadable, failure.Failure);
+        Assert.Equal($"The answer could not be read: {thrown.Message}", failure.Message);
+        Assert.Same(thrown, failure.InnerException);
+    }
+
+    [Fact]
+    public void Anything_else_from_the_host_s_resolvers_is_passed_on_as_it_is()
+    {
+        Assert.Null(DnsQueryFailures.Of(new InvalidOperationException()));
+    }
+
     [Fact]
     public void A_query_cancelled_by_its_own_limit_got_no_answer_in_time()
     {

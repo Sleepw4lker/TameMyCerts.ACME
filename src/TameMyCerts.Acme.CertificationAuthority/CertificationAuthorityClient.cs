@@ -79,6 +79,19 @@ public sealed partial class CertificationAuthorityClient(
     ];
 
     /// <summary>
+    /// The HRESULTs of a submission that never reached the Certification Authority, once it has
+    /// answered the read of its name: those of <see cref="s_transportFailures"/> but
+    /// RPC_S_SERVER_UNAVAILABLE, which the lab saw when the Certification Authority died with the
+    /// call inside it (#1907). The others cannot end a call already inside it (ADR 0128).
+    /// </summary>
+    private static readonly HashSet<int> s_submissionTransportFailures =
+    [
+        unchecked((int)0x800706BB),
+        unchecked((int)0x8007274D),
+        unchecked((int)0x80072751),
+    ];
+
+    /// <summary>
     /// ERROR_FILE_NOT_FOUND: what the CA database answers for a row that is not there, which is
     /// also what a revocation by a misspelt serial number gets. Taken from certutil's behaviour,
     /// not measured against a live CA; the lab tier is where it gets proved.
@@ -367,6 +380,23 @@ public sealed partial class CertificationAuthorityClient(
 
         try
         {
+            // The Certification Authority's name first, as the Connect-Only Probe reads it: nothing
+            // has been sent yet, so a transport failure here proves the request never arrived.
+            // RPC_S_SERVER_UNAVAILABLE from Submit itself proves nothing, because a Certification
+            // Authority that dies with the call inside it answers the same (ADR 0128).
+            request.GetCertificationAuthorityProperty(NameProperty, 0, StringPropertyType);
+        }
+        catch (Exception exception) when (IsRefusal(exception))
+        {
+            throw Refused(submission.ConfigurationString, exception);
+        }
+        catch (Exception exception) when (IsTransportFailure(exception))
+        {
+            throw Unreachable(exception);
+        }
+
+        try
+        {
             disposition = (RequestDisposition)request.Submit(
                 Base64Encoding | format,
                 Convert.ToBase64String(body),
@@ -378,8 +408,10 @@ public sealed partial class CertificationAuthorityClient(
             // take nothing from this identity (ADR 0061). The caller tries the next publisher.
             throw Refused(submission.ConfigurationString, exception);
         }
-        catch (Exception exception) when (IsTransportFailure(exception))
+        catch (Exception exception) when (exception is COMException && s_submissionTransportFailures.Contains(exception.HResult))
         {
+            // Refused before the call was taken: too busy, or the connection itself refused or
+            // unroutable. Neither can happen to a call already inside the Certification Authority.
             throw Unreachable(exception);
         }
 
@@ -494,7 +526,8 @@ public sealed partial class CertificationAuthorityClient(
 
     /// <summary>
     /// Whether the call never reached the Certification Authority, so that making it again is
-    /// safe (ADR 0061). The same classification for a submission and a retrieval.
+    /// safe (ADR 0061). The same classification for the read before a submission and a retrieval;
+    /// the submission itself uses <see cref="s_submissionTransportFailures"/> (ADR 0128).
     /// </summary>
     private static bool IsTransportFailure(Exception exception) =>
         exception is COMException && s_transportFailures.Contains(exception.HResult);

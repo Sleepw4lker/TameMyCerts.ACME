@@ -573,7 +573,13 @@ internal static partial class CertificationAuthorityViewBuilder
             Key: KeyOf(statedAlgorithm, entry.MinimumKeySize, keySupport),
             RequestAgentSignature: SignatureOf(entry, requiredPolicies, requestAgentCandidates, now),
             SupersededTemplates: supersededTemplates,
-            ValidityPeriod: validityPeriod);
+            ValidityPeriod: validityPeriod)
+        {
+            // The descriptor read for Enroll answers this too; only a readable one reaches here.
+            AutoenrollPermitted = EnrollAccessCheck.MayBeGranted(securityDescriptor, enrollmentIdentity, EnrollAccessCheck.AutoenrollRight),
+            ExistingCertificateSuppliesSubject =
+                (entry.CertificateNameFlags & CertificateTemplateFlags.OldCertificateSuppliesSubjectAndAltName) is not 0,
+        };
     }
 
     /// <summary>The key the template issues for, as the property states it and as this host can verify it.</summary>

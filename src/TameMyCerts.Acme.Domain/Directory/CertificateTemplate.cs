@@ -114,6 +114,22 @@ public sealed record CertificateTemplate(
     public bool OidShared { get; init; }
 
     /// <summary>
+    /// Whether the Enrollment Identity may hold Autoenroll on the template: the template is then
+    /// meant for the certificates of the identity the ACME Server runs as, its own HTTPS certificate
+    /// among them, and is not Servable (ADR 0123). True wherever the access check cannot tell.
+    /// </summary>
+    public bool AutoenrollPermitted { get; init; }
+
+    /// <summary>
+    /// Whether the template renews from the names of the certificate it renews: the
+    /// <c>CT_FLAG_OLD_CERT_SUPPLIES_SUBJECT_AND_ALT_NAME</c> bit of
+    /// <c>msPKI-Certificate-Name-Flag</c>, the console's <i>Use subject information from existing
+    /// certificates for autoenrollment renewal requests</i>. Such a template is meant for
+    /// autoenrollment, never for ACME, and is not Servable (ADR 0123).
+    /// </summary>
+    public bool ExistingCertificateSuppliesSubject { get; init; }
+
+    /// <summary>
     /// The Renewal Period the Renewal Window and the Issuance Record work with: the template's
     /// value, or zero when it has none usable, in which case the Renewal Window is the last six
     /// hours before expiry.
