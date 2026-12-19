@@ -175,7 +175,8 @@ public sealed class StartupTests
     [InlineData("Acme:Health:DiscoveryStalenessThreshold", "00:00:00", "Acme:Health:DiscoveryStalenessThreshold (00:00:00) must be positive")]
     [InlineData("Acme:Health:AuditChannelMinimumRetention", "-1.00:00:00", "Acme:Health:AuditChannelMinimumRetention (-1.00:00:00) must be positive")]
     [InlineData("Acme:Health:CertificationAuthorityProbeInterval", "00:00:00", "Acme:Health:CertificationAuthorityProbeInterval (00:00:00) must be positive")]
-    public void Refuses_to_start_with_a_health_threshold_nothing_could_be_judged_against(
+    [InlineData("Acme:AdminEvents:ClientFailuresInARow", "0", "Acme:AdminEvents:ClientFailuresInARow (0) must be between 1 and 10")]
+    public void Refuses_to_start_with_a_health_or_Admin_channel_threshold_nothing_could_be_judged_against(
         string key,
         string value,
         string failure)

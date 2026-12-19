@@ -30,6 +30,7 @@ public sealed class DatabaseCapacityWorkUnit(
 
         try
         {
+            // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             size = await probe.MeasureAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

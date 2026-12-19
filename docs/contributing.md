@@ -255,7 +255,7 @@ PSScriptAnalyzer (<https://github.com/PowerShell/PSScriptAnalyzer>) over every t
 `dotnet format` whitespace verification over the folder and the lab suite's self-tests, in the job `conventions`, where the lint and the lab self-tests run at the same time in one step, each in a process of its own, and print their output one after the other, and the interoperability suite's self-tests in the job `interoperability`; the build fails on any style warning in the job `test`), the
 fast suite with the coverage floor enforced, the licence check of the redistributed packages, and the installer: published,
 signed file by file, packaged, the package signed, every signature verified, and the signed MSI kept
-as an artifact of the run, with `Install-AcmeServer.cmd` beside it (a pull request's run, or one you start by hand on a branch, also publishes the two, with a `build-info.json`, the lab's `TameMyCerts.Acme.ElevatedTiers.zip`, the test executables and the AuditChannelTool built after the package, and the lab's load driver `TameMyCerts.Acme.LoadDriver`, one self-contained file for Linux, as a version of the generic package `tamemycerts-acme`, `<version>+<commit-sha>`; a push to `main` does the same and also publishes it as `main-latest`, ADR 0031). The audit channel round trip and the SQL Server tier have no job: the runner is
+as an artifact of the run, with `Install-AcmeServer.cmd` beside it (a pull request's run, or one you start by hand on a branch, also publishes the two, with a `build-info.json`, the lab's `TameMyCerts.Acme.ElevatedTiers.zip`, the test executables and the AuditChannelTool built after the package, and the lab's load driver `TameMyCerts.Acme.LoadDriver`, one self-contained file for Linux, as a version of the generic package `tamemycerts-acme`, `<version>+<commit-sha>`; a push to `main` does the same and also publishes it as `main-latest`, and a `v*` tag's build does the same without touching `main-latest`, its commit being the one the tag points to, ADR 0031, ADR 0132). The audit channel round trip and the SQL Server tier have no job: the runner is
 not elevated, has no SQL Server and gets nothing installed, so a job could only ever warn that it did not
 run. The nightly lab runs both on the ACME Host instead (ADR 0010). A push that changes only documentation (Markdown, `docs/images`,
 and the User Guide's own build: `build/Build-Manual.sh`, `build/user-guide.yaml`, the check of the
@@ -308,7 +308,7 @@ branch's head). Dispatch the "ACME Nightly Run" workflow of the TameMyCerts-Pest
 repository with its `package_version` input set to that string. The run installs that exact MSI and
 tests the sources of the commit named in the package's `build-info.json`, and runs the SQL Server and
 audit channel tiers with the executables of the same package version. Without the input it
-tests `main-latest`, which a branch build never touches. A push that changes only documentation
+tests `main-latest`, which neither a branch build nor a tag's build touches. A push that changes only documentation
 builds no installer and so publishes nothing.
 
 Versions are not removed automatically, neither those of branches nor those of `main`. Delete one
@@ -358,7 +358,9 @@ same for anyone who finds the folder first.
 5. Tag the merge commit `v<major>.<minor>.<patch>` and push the tag. There are no pre-releases.
 6. The tagged build drafts a Forgejo release with that section of `CHANGELOG.md` as its notes
    (`build/Get-ReleaseNotes.ps1`) and four assets: the signed MSI, the installation template
-   `Install-AcmeServer.cmd`, and the User Guide as an HTML page and a PDF. A tag whose version has
+   `Install-AcmeServer.cmd`, and the User Guide as an HTML page and a PDF. The same signed MSI goes
+   to the package registry as `<version>+<commit-sha>` of the tagged commit, with the files every
+   build publishes there, so the lab can test the release (ADR 0132). A tag whose version has
    no section drafts nothing, and so does a tag at which a package is outdated or known to be
    vulnerable: the `packages` job fails, and the release waits for an upgrade pull request and the
    tag set again on its merge commit. The same job fails while a fragment is left in `changelog.d/`

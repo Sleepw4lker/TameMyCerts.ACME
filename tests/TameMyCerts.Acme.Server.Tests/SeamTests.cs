@@ -18,6 +18,7 @@ using TameMyCerts.Acme.Persistence.Capacity;
 using TameMyCerts.Acme.Persistence.SqlServer;
 using TameMyCerts.Acme.Server.Auditing;
 using TameMyCerts.Acme.Server.Composition;
+using TameMyCerts.Acme.Server.Health;
 using TameMyCerts.Acme.Server.Hosting;
 using TameMyCerts.Acme.Server.Logging;
 using TameMyCerts.Acme.Server.Tests.Harness;
@@ -148,6 +149,8 @@ public sealed class SeamTests
     [InlineData(typeof(IEnrollmentIdentityToken), typeof(WindowsEnrollmentIdentityToken))]
     [InlineData(typeof(IKeyAlgorithmSupport), typeof(PlatformKeyAlgorithmSupport))]
     [InlineData(typeof(IHostAddressSource), typeof(PlatformHostAddressSource))]
+    [InlineData(typeof(IHostDomainName), typeof(PlatformHostDomainName))]
+    [InlineData(typeof(IHttpsCertificateReader), typeof(LoopbackHttpsCertificateReader))]
     public void A_deployment_reaches_the_platform_through_its_adapter(Type port, Type adapter)
     {
         // The harness substitutes each of these ports, so the registration a deployment runs on is
@@ -157,6 +160,20 @@ public sealed class SeamTests
         services.AddAcmeServer(new ConfigurationBuilder().Build());
 
         Assert.Equal(adapter, Assert.Single(services, descriptor => descriptor.ServiceType == port).ImplementationType);
+    }
+
+    [Fact]
+    public void A_deployment_validates_its_settings_at_the_start_through_the_one_validator_that_reports_a_refusal()
+    {
+        // The host resolves one startup validator; the composition replaces the one the options
+        // register with the wrapper that makes a refusal an Admin Event, rather than adding a second.
+        ServiceCollection services = new();
+
+        services.AddAcmeServer(new ConfigurationBuilder().Build());
+
+        ServiceDescriptor validator = Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IStartupValidator));
+        Assert.Null(validator.ImplementationType);
+        Assert.NotNull(validator.ImplementationFactory);
     }
 
     [Fact]

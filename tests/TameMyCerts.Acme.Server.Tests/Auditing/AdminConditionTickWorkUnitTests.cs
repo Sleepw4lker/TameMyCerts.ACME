@@ -74,11 +74,11 @@ public sealed class AdminConditionTickWorkUnitTests
     public async Task Ages_out_the_conditions_of_a_client_that_keeps_failing_once_an_interval_has_passed_and_is_not_due_before()
     {
         AdminConditionTickWorkUnit unit = new(_conditions);
-        ClientFailureMonitor monitor = new(_conditions);
+        ClientFailureMonitor monitor = new(_conditions, () => 3);
         Identifier identifier = new(IdentifierType.Dns, "www.example.test");
         ChallengeError error = new("urn:ietf:params:acme:error:connection", "Connection refused.");
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < 3; attempt++)
         {
             monitor.ValidationFailed("account", "thumbprint", identifier, "http-01", error, targetRefused: false, "correlation");
         }

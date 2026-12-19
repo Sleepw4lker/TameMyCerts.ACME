@@ -53,6 +53,7 @@ public sealed partial class OrderAdmission
             return NewOrderAllowanceResult.Exempt;
         }
 
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         if (await limiter.RefusalAsync(admission.Account.Id, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
             return NewOrderAllowanceResult.Refused(refusal);

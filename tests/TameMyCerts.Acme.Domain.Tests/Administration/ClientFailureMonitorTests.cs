@@ -7,15 +7,19 @@ using TameMyCerts.Acme.Domain.Tests.Fakes;
 namespace TameMyCerts.Acme.Domain.Tests.Administration;
 
 /// <summary>
-/// A client that keeps failing is a condition at its third failure in a row of the same Account and
-/// Identifier or Certificate Template, cleared by the pair's next success, with no more than ten
-/// written singly per Account (ADR 0009).
+/// A client that keeps failing is a condition once its failures in a row of the same Account and
+/// Identifier or Certificate Template reach the threshold in force, cleared by the pair's next
+/// success, with no more than ten written singly per Account (ADR 0009, ADR 0125). These tests pin a
+/// threshold of 3, so that a count below it can be seen, unless a test sets another.
 /// </summary>
 public sealed class ClientFailureMonitorTests
 {
     private const string Account = "0123456789abcdef0123456789abcdef";
     private const string Thumbprint = "account-thumbprint";
     private const string Oid = "1.3.6.1.4.1.311.21.8.1000.1";
+
+    /// <summary>The threshold these tests count a row against, unless a test sets another.</summary>
+    private const int FailuresInARow = 3;
 
     private static readonly Identifier s_www = new(IdentifierType.Dns, "www.example.test");
     private static readonly ChallengeError s_error = new("urn:ietf:params:acme:error:connection", "Fetching http://www.example.test/ timed out.");
@@ -24,11 +28,12 @@ public sealed class ClientFailureMonitorTests
     private readonly FakeAdminEventSink _sink = new();
     private readonly AdminConditionTrackers _trackers;
     private readonly ClientFailureMonitor _monitor;
+    private int _failuresInARow = FailuresInARow;
 
     public ClientFailureMonitorTests()
     {
         _trackers = new AdminConditionTrackers(new AdminEventFloodControl(_sink, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock);
-        _monitor = new ClientFailureMonitor(_trackers);
+        _monitor = new ClientFailureMonitor(_trackers, () => _failuresInARow);
     }
 
     private void FailValidation(Identifier identifier, bool targetRefused = false, string account = Account) =>
@@ -90,9 +95,9 @@ public sealed class ClientFailureMonitorTests
     public void A_client_that_stopped_trying_has_its_condition_written_again_after_a_day_by_the_flood_control()
     {
         AdminEventFloodControl floodControl = new(_sink, _clock, NullLogger<AdminEventFloodControl>.Instance);
-        ClientFailureMonitor monitor = new(new AdminConditionTrackers(floodControl, _clock));
+        ClientFailureMonitor monitor = new(new AdminConditionTrackers(floodControl, _clock), () => FailuresInARow);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             monitor.ValidationFailed(Account, Thumbprint, s_www, "http-01", s_error, false, "correlation");
         }
@@ -118,6 +123,30 @@ public sealed class ClientFailureMonitorTests
         FailValidation(s_www);
 
         Assert.Single(_sink.Written);
+    }
+
+    [Fact]
+    public void A_condition_that_cleared_counts_from_the_first_failure_again_while_its_Account_has_other_pairs()
+    {
+        FailValidation(s_www);
+        FailValidation(s_www);
+        FailValidation(s_www);
+        Deny();
+        _monitor.ValidationSucceeded(Account, s_www, "success");
+
+        Assert.Equal([AdminEvents.ValidationFailing.Id, AdminEvents.ClientFailureCleared.Id], _sink.Written.Select(written => written.Id));
+
+        // The denial keeps the Account counted; the name's condition ended with its success, so
+        // two failures are below the threshold again.
+        FailValidation(s_www);
+        FailValidation(s_www);
+
+        Assert.Equal(2, _sink.Written.Count);
+
+        FailValidation(s_www);
+
+        Assert.Equal(AdminEvents.ValidationFailing.Id, _sink.Written[^1].Id);
+        Assert.Equal("3", _sink.Written[^1].Field(AdminFieldNames.ConsecutiveFailures));
     }
 
     [Fact]
@@ -207,7 +236,7 @@ public sealed class ClientFailureMonitorTests
     [Fact]
     public void Beyond_ten_conditions_one_event_counts_them_all_until_the_Account_is_back_to_ten()
     {
-        for (int round = 0; round < ClientFailureMonitor.FailuresInARow; round++)
+        for (int round = 0; round < FailuresInARow; round++)
         {
             for (int index = 0; index < 12; index++)
             {
@@ -266,6 +295,22 @@ public sealed class ClientFailureMonitorTests
     }
 
     [Fact]
+    public void A_success_thirty_days_after_the_last_failure_finds_the_condition_cleared_as_no_longer_seen()
+    {
+        FailValidation(s_www);
+        FailValidation(s_www);
+        FailValidation(s_www);
+        _clock.Advance(ClientFailureMonitor.ForgetAfter);
+
+        _monitor.ValidationSucceeded(Account, s_www, "success");
+
+        Assert.Equal([AdminEvents.ValidationFailing.Id, AdminEvents.ClientFailureCleared.Id], _sink.Written.Select(written => written.Id));
+        AdminEvent cleared = _sink.Written[^1];
+        Assert.Equal("NoLongerSeen", cleared.Field(AdminFieldNames.Resolution));
+        Assert.Equal("-", cleared.Field(AdminFieldNames.CorrelationId));
+    }
+
+    [Fact]
     public void An_Account_whose_pairs_are_all_forgotten_is_forgotten_with_them()
     {
         FailValidation(s_www);
@@ -282,7 +327,7 @@ public sealed class ClientFailureMonitorTests
     [Fact]
     public void Deactivating_the_Account_clears_each_condition_and_the_summary_and_forgets_its_counts()
     {
-        for (int round = 0; round < ClientFailureMonitor.FailuresInARow; round++)
+        for (int round = 0; round < FailuresInARow; round++)
         {
             for (int index = 0; index < 11; index++)
             {
@@ -373,7 +418,7 @@ public sealed class ClientFailureMonitorTests
     [Fact]
     public void A_summary_whose_pairs_age_out_is_cleared_as_no_longer_seen()
     {
-        for (int round = 0; round < ClientFailureMonitor.FailuresInARow; round++)
+        for (int round = 0; round < FailuresInARow; round++)
         {
             for (int index = 0; index < 11; index++)
             {
@@ -389,5 +434,166 @@ public sealed class ClientFailureMonitorTests
         Assert.Equal("0", cleared.Field(AdminFieldNames.Count));
         Assert.Equal("NoLongerSeen", cleared.Field(AdminFieldNames.Resolution));
         Assert.Equal(10, _sink.Written.Count(written => written.Id == AdminEvents.ClientFailureCleared.Id));
+    }
+
+    [Fact]
+    public void At_a_threshold_of_one_the_first_failure_of_each_kind_is_a_condition()
+    {
+        _failuresInARow = 1;
+
+        FailValidation(s_www);
+        FailValidation(Name(1), targetRefused: true);
+        Deny();
+
+        Assert.Equal(
+            [AdminEvents.ValidationFailing.Id, AdminEvents.ValidationTargetRefused.Id, AdminEvents.CertificationAuthorityDenying.Id],
+            _sink.Written.Select(written => written.Id));
+        Assert.All(_sink.Written, written => Assert.Equal("1", written.Field(AdminFieldNames.ConsecutiveFailures)));
+    }
+
+    [Fact]
+    public void At_a_threshold_of_one_a_success_clears_the_condition_and_the_next_failure_raises_it_again()
+    {
+        _failuresInARow = 1;
+
+        Deny();
+        _monitor.CertificateIssued(Account, Oid, "issued");
+        Deny();
+
+        Assert.Equal(
+            [AdminEvents.CertificationAuthorityDenying.Id, AdminEvents.ClientFailureCleared.Id, AdminEvents.CertificationAuthorityDenying.Id],
+            _sink.Written.Select(written => written.Id));
+        Assert.Equal("1", _sink.Written[^1].Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public void Denials_are_a_condition_at_the_third_and_not_before_and_a_certificate_between_them_starts_the_count_again()
+    {
+        Deny();
+        Deny();
+        _monitor.CertificateIssued(Account, Oid, "issued");
+        Deny();
+        Deny();
+
+        Assert.Empty(_sink.Written);
+
+        Deny();
+
+        Assert.Equal("3", Assert.Single(_sink.Written).Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public void A_lower_threshold_raises_nothing_until_the_pair_fails_again()
+    {
+        FailValidation(s_www);
+        FailValidation(s_www);
+        Deny();
+        Deny();
+
+        _failuresInARow = 1;
+        _clock.Advance(ClientFailureMonitor.PruneInterval);
+        _trackers.Tick();
+
+        Assert.Empty(_sink.Written);
+
+        FailValidation(s_www);
+
+        AdminEvent raised = Assert.Single(_sink.Written);
+        Assert.Equal(AdminEvents.ValidationFailing.Id, raised.Id);
+        Assert.Equal("3", raised.Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public void A_higher_threshold_counts_a_pair_not_yet_a_condition_against_the_new_value()
+    {
+        FailValidation(s_www);
+        FailValidation(s_www);
+
+        _failuresInARow = 5;
+        FailValidation(s_www);
+        FailValidation(s_www);
+
+        Assert.Empty(_sink.Written);
+
+        FailValidation(s_www);
+
+        Assert.Equal("5", Assert.Single(_sink.Written).Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public void A_higher_threshold_clears_no_condition_and_a_further_failure_keeps_it_raised()
+    {
+        FailValidation(s_www);
+        FailValidation(s_www);
+        FailValidation(s_www);
+
+        _failuresInARow = 10;
+        FailValidation(s_www);
+        FailValidation(s_www, targetRefused: true);
+
+        Assert.Equal([AdminEvents.ValidationFailing.Id, AdminEvents.ValidationTargetRefused.Id], _sink.Written.Select(written => written.Id));
+        Assert.Equal("5", _sink.Written[^1].Field(AdminFieldNames.ConsecutiveFailures));
+
+        _monitor.ValidationSucceeded(Account, s_www, "success");
+
+        Assert.Equal(AdminEvents.ClientFailureCleared.Id, _sink.Written[^1].Id);
+        Assert.Equal("Succeeded", _sink.Written[^1].Field(AdminFieldNames.Resolution));
+    }
+
+    [Fact]
+    public void A_higher_threshold_keeps_counting_the_conditions_held_in_the_summary()
+    {
+        for (int round = 0; round < FailuresInARow; round++)
+        {
+            for (int index = 0; index < 12; index++)
+            {
+                FailValidation(Name(index));
+            }
+        }
+
+        _failuresInARow = 10;
+
+        // A pair held only in the summary fails again: it is still one of the eleven, and nothing
+        // new is written.
+        FailValidation(Name(11));
+        Assert.Equal(11, _sink.Written.Count);
+
+        // One condition written singly clears: eleven are left, still over ten.
+        _monitor.ValidationSucceeded(Account, Name(0), "success");
+        Assert.Equal(AdminEvents.ClientFailureCleared.Id, _sink.Written[^1].Id);
+
+        // A slot is free, so the next failure of a pair held in the summary is written singly,
+        // although it is below the new threshold.
+        FailValidation(Name(10));
+        Assert.Equal(AdminEvents.ValidationFailing.Id, _sink.Written[^1].Id);
+        Assert.Equal("dns:host10.example.test", _sink.Written[^1].Field(AdminFieldNames.Identifier));
+
+        // A pair only in the summary succeeds: ten are left, and the summary clears.
+        _monitor.ValidationSucceeded(Account, Name(11), "success");
+        AdminEvent cleared = _sink.Written[^1];
+        Assert.Equal(AdminEvents.AccountFailuresCleared.Id, cleared.Id);
+        Assert.Equal("10", cleared.Field(AdminFieldNames.Count));
+    }
+
+    [Fact]
+    public void A_lower_threshold_does_not_count_a_pair_that_has_not_failed_since_in_the_summary()
+    {
+        for (int round = 0; round < FailuresInARow; round++)
+        {
+            for (int index = 0; index < 11; index++)
+            {
+                FailValidation(Name(index));
+            }
+        }
+
+        FailValidation(s_www);
+        _failuresInARow = 1;
+
+        // Eleven conditions, s_www not among them: one success leaves ten, and the summary clears.
+        _monitor.ValidationSucceeded(Account, Name(0), "success");
+
+        AdminEvent cleared = _sink.Written[^1];
+        Assert.Equal(AdminEvents.AccountFailuresCleared.Id, cleared.Id);
+        Assert.Equal("10", cleared.Field(AdminFieldNames.Count));
     }
 }

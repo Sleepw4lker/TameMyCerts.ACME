@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TameMyCerts.Acme.Domain;
 using TameMyCerts.Acme.Domain.Accounts;
@@ -176,9 +177,27 @@ public class AcmeDbContext(DbContextOptions<AcmeDbContext> options) : DbContext(
     internal bool LastStatementRetriesOnDeadlock { get; set; }
 
     /// <summary>
+    /// Whether the operation <see cref="DeadlockRetryExecutionStrategy"/> runs now is in its first
+    /// run, so that it still has its run once more left.
+    /// </summary>
+    internal bool DeadlockRetryLeft { get; set; }
+
+    /// <summary>
+    /// Whether the failure that ended the statement this context ran last is one
+    /// <see cref="DeadlockRetryExecutionStrategy"/> answers by running the operation once more: a
+    /// deadlock victim, of a statement <see cref="DeadlockRetryInterceptor"/> noted as retriable, in
+    /// the operation's first run. The strategy decides by it, and the failed statement's log line
+    /// is lowered by it, so the two cannot disagree.
+    /// </summary>
+    internal bool RunsOnceMore(Exception exception) =>
+        DeadlockRetryLeft && LastStatementRetriesOnDeadlock && DatabaseFailure.IsDeadlockVictim(exception);
+
+    /// <summary>
     /// Runs a deadlocked read, or single conditional write, once more, whoever configured the context
     /// and on whichever relational provider (<see cref="DeadlockRetryInterceptor"/>,
-    /// <see cref="DeadlockRetryExecutionStrategy"/>, ADR 0119).
+    /// <see cref="DeadlockRetryExecutionStrategy"/>, ADR 0119). The interceptor writes Entity Framework
+    /// Core's line for a failed statement in place of EF Core's own, which is switched off here, so
+    /// that a statement run once more is not logged as an Error.
     /// </summary>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -188,6 +207,7 @@ public class AcmeDbContext(DbContextOptions<AcmeDbContext> options) : DbContext(
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(
             provider.WithExecutionStrategyFactory(dependencies => new DeadlockRetryExecutionStrategy(dependencies)));
         optionsBuilder.AddInterceptors(DeadlockRetryInterceptor.Instance);
+        optionsBuilder.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.CommandError));
     }
 
     /// <summary>

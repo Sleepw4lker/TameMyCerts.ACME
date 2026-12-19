@@ -23,4 +23,13 @@ public enum JwsAlgorithm
 
     /// <summary>ECDSA on curve P-521 with SHA-512.</summary>
     ES512,
+
+    /// <summary>Pure ML-DSA with the 44 parameter set (FIPS 204) and an empty context, for an <c>AKP</c> key (RFC 9964).</summary>
+    MlDsa44,
+
+    /// <summary>Pure ML-DSA with the 65 parameter set (FIPS 204) and an empty context, for an <c>AKP</c> key (RFC 9964).</summary>
+    MlDsa65,
+
+    /// <summary>Pure ML-DSA with the 87 parameter set (FIPS 204) and an empty context, for an <c>AKP</c> key (RFC 9964).</summary>
+    MlDsa87,
 }

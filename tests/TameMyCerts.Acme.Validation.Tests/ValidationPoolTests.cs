@@ -158,7 +158,7 @@ public sealed class ValidationPoolTests : IDisposable
             _correlation,
             new ValidationEgressMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), _clock, egressLogger ?? NullLogger<ValidationEgressMonitor>.Instance),
             new UnhandledExceptionReporter(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock)),
-            new ClientFailureMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock)),
+            new ClientFailureMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), () => 3),
             new DatabaseBusyMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), _correlation, DatabaseFailure.BusyReason),
             logger ?? NullLogger<ValidationPool>.Instance);
     }
@@ -747,6 +747,35 @@ public sealed class ValidationPoolTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Pool(validator, logger: logger).RunOnceAsync(cancellation.Token));
 
         Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public async Task A_stop_request_ends_the_engine_only_once_the_attempt_that_runs_has_ended()
+    {
+        // The attempt goes on past the stop request, as one between its probe and its save does;
+        // the engine waits for it rather than leaving it behind.
+        await QueueChallengeAsync(AuthorizationStatus.Pending);
+        using SemaphoreSlim entered = new(0);
+        using ManualResetEventSlim release = new();
+        StubValidator validator = new()
+        {
+            OnValidate = () =>
+            {
+                entered.Release();
+                release.Wait(TimeSpan.FromSeconds(30));
+            },
+        };
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        Task loop = Pool(validator).RunAsync(TimeSpan.FromMinutes(5), stop.Token);
+        Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        await stop.CancelAsync();
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        Assert.False(loop.IsCompleted);
+
+        release.Set();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Bounded(loop));
     }
 
     private static async Task UntilAsync(Func<bool> condition)

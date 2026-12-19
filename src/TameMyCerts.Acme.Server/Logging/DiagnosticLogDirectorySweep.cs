@@ -21,6 +21,7 @@ public static class DiagnosticLogDirectorySweep
     public static int Run(string directory, int retainedFileCountLimit, int retainedDays, DateTimeOffset now, int currentProcessId)
     {
         if (!Directory.Exists(directory))
+        // Stryker disable once Block: listing a directory that does not exist throws DirectoryNotFoundException, an IOException, which the catch below answers with the same 0
         {
             return 0;
         }

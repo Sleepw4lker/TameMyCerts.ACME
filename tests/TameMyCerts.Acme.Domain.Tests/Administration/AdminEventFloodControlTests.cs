@@ -470,10 +470,14 @@ public sealed class AdminEventFloodControlTests
         RecordingLogger<AdminEventFloodControl> logger = new();
         AdminEventFloodControl floodControl = new(_sink, _clock, logger);
 
-        for (int index = 0; index < 62; index++)
+        for (int index = 0; index < 61; index++)
         {
             floodControl.Occur(Occurs($"certificate/{index}"));
         }
+
+        // Told by the first event held back, and not again by the next.
+        Assert.Single(logger.Entries);
+        floodControl.Occur(Occurs("certificate/61"));
 
         (LogLevel level, string message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, level);

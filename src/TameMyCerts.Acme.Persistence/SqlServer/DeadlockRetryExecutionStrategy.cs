@@ -21,6 +21,12 @@ namespace TameMyCerts.Acme.Persistence.SqlServer;
 /// which the Order store does. This one retries one failure, once, and leaves transactions alone: a
 /// statement inside one is never noted as retriable.
 /// </para>
+/// <para>
+/// It notes on the context whether the operation is in its first run
+/// (<see cref="AcmeDbContext.DeadlockRetryLeft"/>), so that the line Entity Framework Core writes for
+/// a failed statement, which is written before the failure reaches this strategy, can tell a
+/// deadlock that will be run once more from one that will not (<see cref="DeadlockRetryInterceptor"/>).
+/// </para>
 /// </remarks>
 /// <param name="dependencies">The context the operations run on.</param>
 public sealed class DeadlockRetryExecutionStrategy(ExecutionStrategyDependencies dependencies) : IExecutionStrategy
@@ -37,15 +43,23 @@ public sealed class DeadlockRetryExecutionStrategy(ExecutionStrategyDependencies
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        DbContext context = dependencies.CurrentContext.Context;
+        var context = (AcmeDbContext)dependencies.CurrentContext.Context;
+        bool outerRetryLeft = context.DeadlockRetryLeft;
+        context.DeadlockRetryLeft = true;
 
         try
         {
             return operation(context, state);
         }
-        catch (Exception exception) when (RunsOnceMore(context, exception))
+        catch (Exception exception) when (context.RunsOnceMore(exception))
         {
+            context.DeadlockRetryLeft = false;
+
             return operation(context, state);
+        }
+        finally
+        {
+            context.DeadlockRetryLeft = outerRetryLeft;
         }
     }
 
@@ -58,20 +72,25 @@ public sealed class DeadlockRetryExecutionStrategy(ExecutionStrategyDependencies
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        DbContext context = dependencies.CurrentContext.Context;
+        var context = (AcmeDbContext)dependencies.CurrentContext.Context;
+        bool outerRetryLeft = context.DeadlockRetryLeft;
+        context.DeadlockRetryLeft = true;
 
         try
         {
             // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             return await operation(context, state, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (RunsOnceMore(context, exception))
+        catch (Exception exception) when (context.RunsOnceMore(exception))
         {
+            context.DeadlockRetryLeft = false;
+
             // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             return await operation(context, state, cancellationToken).ConfigureAwait(false);
         }
+        finally
+        {
+            context.DeadlockRetryLeft = outerRetryLeft;
+        }
     }
-
-    private static bool RunsOnceMore(DbContext context, Exception exception) =>
-        DatabaseFailure.IsDeadlockVictim(exception) && ((AcmeDbContext)context).LastStatementRetriesOnDeadlock;
 }

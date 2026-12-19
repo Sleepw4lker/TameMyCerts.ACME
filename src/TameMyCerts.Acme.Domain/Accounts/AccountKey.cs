@@ -26,8 +26,9 @@ namespace TameMyCerts.Acme.Domain.Accounts;
 /// </para>
 /// <para>
 /// Each JWK key type (<c>kty</c>) is one <see cref="JwkPublicKey"/> with its own reading,
-/// canonical form and verification, found through one table here. A new key type, such as the
-/// <c>AKP</c> type of ML-DSA, is a new class and a new row; nothing else branches on the key type.
+/// canonical form and verification, found through one table here: RSA, EC, and the <c>AKP</c>
+/// type of ML-DSA (RFC 9964). A new key type is a new class and a new row; nothing else branches
+/// on the key type.
 /// </para>
 /// </remarks>
 public sealed class AccountKey
@@ -38,6 +39,7 @@ public sealed class AccountKey
         {
             ["RSA"] = RsaJwkPublicKey.Read,
             ["EC"] = (jwk, _) => EcJwkPublicKey.Read(jwk),
+            ["AKP"] = (jwk, _) => AkpJwkPublicKey.Read(jwk),
         };
 
     private readonly JwkPublicKey _key;
@@ -104,7 +106,7 @@ public sealed class AccountKey
 
         return s_readersByKeyType.TryGetValue(keyType, out Func<JsonElement, AccountKeyUse, AccountKeyParseResult>? read)
             ? read(jwk, use)
-            : AccountKeyParseResult.Invalid($"Key type '{keyType}' is not supported; use an RSA or EC key.");
+            : AccountKeyParseResult.Invalid($"Key type '{keyType}' is not supported; use an RSA, EC or AKP (ML-DSA) key.");
     }
 
     /// <summary>Reads a key back from the form <see cref="CanonicalJwk"/> produced, which always parses. It was checked when it became an Account key, so it is not checked again on every request.</summary>
@@ -117,7 +119,8 @@ public sealed class AccountKey
 
     /// <summary>
     /// Verifies a JWS signature over its signing input, in the format RFC 7518 prescribes for the
-    /// algorithm: PKCS#1 v1.5 for RSA, the fixed-length <c>R || S</c> concatenation for ECDSA.
+    /// algorithm: PKCS#1 v1.5 for RSA, the fixed-length <c>R || S</c> concatenation for ECDSA, and
+    /// the FIPS 204 encoding for ML-DSA.
     /// </summary>
     public bool Verify(ReadOnlySpan<byte> signingInput, ReadOnlySpan<byte> signature) => _key.Verify(signingInput, signature);
 

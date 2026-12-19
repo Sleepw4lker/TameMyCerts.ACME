@@ -25,12 +25,16 @@ public sealed class AccountKeyMutationTests
         { "P-256", 9112, 4 },
         { "P-384", 9113, 4 },
         { "P-521", 9114, 4 },
+        { "ML-DSA-44", 9115, 20 },
+        { "ML-DSA-65", 9116, 20 },
+        { "ML-DSA-87", 9117, 20 },
     };
 
     [Theory]
     [MemberData(nameof(Keys))]
     public void A_mutated_JWK_throws_nothing_and_never_verifies_a_signature_its_key_did_not_make(string kind, int seed, int readFloor)
     {
+        Assert.SkipWhen(kind.StartsWith("ML-DSA", StringComparison.Ordinal) && !MLDsa.IsSupported, "This host's CNG has no post-quantum support.");
         (string jwk, byte[] spki, byte[] signature, string[] values) = Sample(kind);
         byte[] sample = Encoding.UTF8.GetBytes(jwk);
         string thumbprint = Base64Url.EncodeToString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(jwk))));
@@ -144,6 +148,18 @@ public sealed class AccountKeyMutationTests
                 ["n", "e"]);
         }
 
+        if (kind.StartsWith("ML-DSA", StringComparison.Ordinal))
+        {
+            // A seed derived from the parameter set's name (RFC 9964 §4: the private key is the seed).
+            using var mlDsa = MLDsa.ImportMLDsaPrivateSeed(AkpAccountKeyTests.PlatformAlgorithm(kind), SHA256.HashData(Encoding.ASCII.GetBytes(kind)));
+
+            return (
+                AkpAccountKeyTests.JwkOf(mlDsa, kind),
+                AkpAccountKeyTests.SubjectPublicKeyInfoOf(kind, mlDsa.ExportMLDsaPublicKey()),
+                mlDsa.SignData(s_signingInput),
+                ["pub"]);
+        }
+
         (ECCurve curve, HashAlgorithmName hash, int length) = kind switch
         {
             "P-256" => (ECCurve.NamedCurves.nistP256, HashAlgorithmName.SHA256, 32),
@@ -168,8 +184,11 @@ public sealed class AccountKeyMutationTests
     {
         JsonObject json = JsonNode.Parse(jwk)!.AsObject();
 
-        return json["kty"]!.GetValue<string>() is "RSA"
-            ? $$"""{"e":"{{json["e"]}}","kty":"RSA","n":"{{json["n"]}}"}"""
-            : $$"""{"crv":"{{json["crv"]}}","kty":"EC","x":"{{json["x"]}}","y":"{{json["y"]}}"}""";
+        return json["kty"]!.GetValue<string>() switch
+        {
+            "RSA" => $$"""{"e":"{{json["e"]}}","kty":"RSA","n":"{{json["n"]}}"}""",
+            "AKP" => $$"""{"alg":"{{json["alg"]}}","kty":"AKP","pub":"{{json["pub"]}}"}""",
+            _ => $$"""{"crv":"{{json["crv"]}}","kty":"EC","x":"{{json["x"]}}","y":"{{json["y"]}}"}""",
+        };
     }
 }

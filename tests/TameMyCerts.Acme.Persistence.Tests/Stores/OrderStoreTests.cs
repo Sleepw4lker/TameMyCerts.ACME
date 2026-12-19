@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using TameMyCerts.Acme.Domain.Accounts;
 using TameMyCerts.Acme.Domain.Issuance;
 using TameMyCerts.Acme.Domain.Orders;
@@ -243,6 +244,15 @@ public sealed class OrderStoreTests : IDisposable
 
         ArgumentNullException refusal = await Assert.ThrowsAsync<ArgumentNullException>(
             () => Store().TrySaveIntentAsync(null!, account, TestContext.Current.CancellationToken));
+
+        Assert.Equal("order", refusal.ParamName);
+    }
+
+    [Fact]
+    public async Task Recording_an_issuance_without_an_Order_is_refused_by_name_before_the_issuance_is_read()
+    {
+        ArgumentNullException refusal = await Assert.ThrowsAsync<ArgumentNullException>(
+            () => Store().TryRecordIssuanceAsync(null!, null!, predecessor: null, TimeProvider.System, NullLogger.Instance, TestContext.Current.CancellationToken));
 
         Assert.Equal("order", refusal.ParamName);
     }

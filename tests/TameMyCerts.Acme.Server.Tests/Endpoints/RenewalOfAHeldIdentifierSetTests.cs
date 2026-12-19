@@ -145,15 +145,18 @@ public sealed class RenewalOfAHeldIdentifierSetTests
     public async Task A_certificate_that_expired_less_than_thirty_days_ago_still_earns_the_exemption()
     {
         // A four-week certificate, expired 29 days, 23 hours, 59 minutes and 59 seconds ago. The
-        // newOrder limit counts in real time, so the Order that obtained the certificate still
-        // holds the window's one permit.
+        // newOrder window of the Order that obtained the certificate has long ended, so another
+        // Order spends the new window's one permit first, and only an exempt Order is placed after
+        // it.
         using AcmeServerHarness harness = Harness();
         harness.CertificationAuthorityClient.Lifetime = TimeSpan.FromDays(28);
         using AcmeTestClient client = new(harness);
         await ObtainAsync(harness, client);
         harness.Clock.Advance(TimeSpan.FromDays(28 + 30) - TimeSpan.FromSeconds(1));
+        AcmeResponse other = await OrderAsync(client, UnrelatedDnsName);
         AcmeResponse renewal = await OrderAsync(client, DnsName);
 
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
         Assert.Equal(HttpStatusCode.Created, renewal.StatusCode);
     }
 

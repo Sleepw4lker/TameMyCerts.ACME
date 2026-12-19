@@ -12,8 +12,7 @@ Copyright (c) .NET Foundation and Contributors
     System.Threading.RateLimiting.
 
 Copyright (c) Microsoft Corporation
-    Microsoft.Data.SqlClient (and its Extensions.Abstractions and Internal.Logging packages),
-    the Microsoft.IdentityModel.* packages, System.IdentityModel.Tokens.Jwt and
+    Microsoft.Data.SqlClient (and its Extensions.Abstractions and Internal.Logging packages) and
     Microsoft.SqlServer.Server.
 
 All rights reserved.

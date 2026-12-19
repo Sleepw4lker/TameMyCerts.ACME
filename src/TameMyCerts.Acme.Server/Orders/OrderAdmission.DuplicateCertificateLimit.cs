@@ -105,6 +105,7 @@ public sealed partial class OrderAdmission
         // A window reaching back past the first date there is counts every certificate still
         // recorded, as an Account dormancy that long means never, rather than failing every newOrder.
         DateTime now = clock.GetUtcNow().UtcDateTime;
+        // Stryker disable once Equality: a window exactly as long as the time since the first date there is reaches back to that date, so both branches give DateTime.MinValue
         DateTime since = limit.Window >= now - DateTime.MinValue ? DateTime.MinValue : now - limit.Window;
         // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         IReadOnlyList<DateTime> issued = await records

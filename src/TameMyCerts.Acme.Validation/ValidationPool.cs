@@ -55,7 +55,8 @@ namespace TameMyCerts.Acme.Validation;
 /// attempts are not: per-attempt failures are dominated by client misconfiguration and would
 /// bury everything that matters. The outcome of each Challenge is in the Diagnostic Log, correlated.
 /// The terminal failures and the successes of each Account and Identifier also go to the
-/// <see cref="ClientFailureMonitor"/>, which raises an Admin Event when they fail three times in a row.
+/// <see cref="ClientFailureMonitor"/>, which raises an Admin Event when they fail as many times in a
+/// row as the deployment's threshold says: once, by default (ADR 0125).
 /// </para>
 /// <para>
 /// Every attempt, a retry included, is counted by the egress aggregator
@@ -407,6 +408,7 @@ public sealed partial class ValidationPool(
 
                 if (--_workersByAccount[accountId] is 0)
                 {
+                    // Stryker disable once Statement: an Account's workers are read with GetValueOrDefault, so an entry left at zero reads as the absent one; removing it only keeps the map small
                     _workersByAccount.Remove(accountId);
                 }
 

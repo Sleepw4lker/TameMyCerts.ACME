@@ -1,5 +1,8 @@
 using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace TameMyCerts.Acme.Persistence.SqlServer;
 
@@ -16,6 +19,14 @@ namespace TameMyCerts.Acme.Persistence.SqlServer;
 /// code that began the transaction can run again; a save can be several statements in a transaction
 /// of its own; and a statement written in SQL, or a migration, is whatever its author wrote. None of
 /// those is retried.
+/// <para>
+/// It also writes Entity Framework Core's line for a failed statement, which
+/// <see cref="AcmeDbContext"/> switches off in EF Core: with the same category, event and text, at
+/// Error, except for a deadlock victim the strategy is about to run once more, which is no failure
+/// and is written at Information, beside the statements EF Core writes there. EF Core writes its line
+/// before the failure reaches the strategy and lets no setting depend on the failure, so only a
+/// line written here can tell the two apart.
+/// </para>
 /// </remarks>
 public sealed class DeadlockRetryInterceptor : DbCommandInterceptor
 {
@@ -44,5 +55,35 @@ public sealed class DeadlockRetryInterceptor : DbCommandInterceptor
         ((AcmeDbContext)eventData.Context!).LastStatementRetriesOnDeadlock = Retries(eventData.CommandSource, result);
 
         return result;
+    }
+
+    /// <inheritdoc/>
+    public override void CommandFailed(DbCommand command, CommandErrorEventData eventData) => LogFailure(eventData);
+
+    /// <inheritdoc/>
+    public override Task CommandFailedAsync(DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        LogFailure(eventData);
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Writes the failed statement's line as Entity Framework Core would, through EF Core's own logger
+    /// for statements, lowered to Information when the strategy runs the statement once more.
+    /// </summary>
+    private static void LogFailure(CommandErrorEventData eventData)
+    {
+        ArgumentNullException.ThrowIfNull(eventData);
+
+        var context = (AcmeDbContext)eventData.Context!;
+        LogLevel level = context.RunsOnceMore(eventData.Exception) ? LogLevel.Information : eventData.LogLevel;
+
+        context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Command>>().Logger.Log(
+            level,
+            eventData.EventId,
+            eventData,
+            exception: null,
+            static (data, _) => data.ToString());
     }
 }

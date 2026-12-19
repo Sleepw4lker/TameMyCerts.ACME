@@ -107,6 +107,26 @@ public sealed class ManualCertificateActionsTests
         Assert.Equal(13, _sink.Of(AdminEvents.CertificateRequiresManualAction).Count);
     }
 
+    [Fact]
+    public async Task The_background_cycle_writes_the_summary_once_the_hour_is_over_though_no_certificate_follows()
+    {
+        using AcmeServerHarness harness = new AcmeServerHarness()
+            .WithCertificationAuthority(CertificationAuthorityName, new CertificateTemplateSpec("AcmeWebServer"));
+        ManualCertificateActions actions = harness.Services.GetRequiredService<ManualCertificateActions>();
+
+        for (int index = 0; index < AdminEvents.ManualCertificateActionsPerWindow + 2; index++)
+        {
+            actions.Report(Action(CertificationAuthorityName, $"{index:X4}"));
+        }
+
+        harness.Clock.Advance(AdminEvents.ManualCertificateActionWindow);
+        await harness.RunBackgroundCycleAsync(TestContext.Current.CancellationToken);
+
+        AdminEvent summary = Assert.Single(harness.AdminEventSink.Of(AdminEvents.CertificatesRequiringManualActionSuppressed));
+        Assert.Equal(CertificationAuthorityName, summary.Field(AdminFieldNames.CertificationAuthority));
+        Assert.Equal("2", summary.Field(AdminFieldNames.Count));
+    }
+
     [Theory]
     [InlineData(true, "RevocationFailed")]
     [InlineData(false, "RequiresManualRevocation")]

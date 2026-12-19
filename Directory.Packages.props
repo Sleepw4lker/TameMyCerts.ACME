@@ -14,7 +14,7 @@
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="System.DirectoryServices.Protocols" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
@@ -25,10 +25,10 @@
     <PackageVersion Include="WixToolset.Dtf.WindowsInstaller" Version="5.0.2" />
   </ItemGroup>
 
-  <!-- Transitive pins (CentralPackageTransitivePinningEnabled): SqlClient and EF Core Design
-       reference .NET 9 packages, whose servicing ended on 2026-11-10, and Serilog references
-       Microsoft.Extensions.DependencyModel 10.0.0. Each is held at the current .NET 10 servicing
-       release instead. -->
+  <!-- Transitive pins (CentralPackageTransitivePinningEnabled): EF Core Design references .NET 9
+       packages, whose servicing ended on 2026-11-10, SqlClient references the .NET 10 packages of
+       an earlier servicing release, and Serilog references Microsoft.Extensions.DependencyModel
+       10.0.0. Each is held at the current .NET 10 servicing release instead. -->
   <ItemGroup Label="Transitive">
     <!-- 10.0.16 fixes GHSA-jhxf-6qff-p2jg (CVE-2026-128145), which NuGet audit reports for 10.0.15. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />

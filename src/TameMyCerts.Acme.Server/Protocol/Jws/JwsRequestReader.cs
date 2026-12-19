@@ -5,6 +5,7 @@ using Microsoft.Net.Http.Headers;
 using TameMyCerts.Acme.Domain;
 using TameMyCerts.Acme.Domain.Accounts;
 using TameMyCerts.Acme.Domain.Administration;
+using TameMyCerts.Acme.Domain.Ports;
 using TameMyCerts.Acme.Persistence.Stores;
 using TameMyCerts.Acme.Server.Auditing;
 using TameMyCerts.Acme.Server.RateLimiting;
@@ -25,7 +26,9 @@ namespace TameMyCerts.Acme.Server.Protocol.Jws;
 /// <para>
 /// Two details are load-bearing for clients. <c>badSignatureAlgorithm</c> carries the accepted
 /// algorithms, which simple-acme reads to fall back. <c>badNonce</c> carries Boulder's exact
-/// detail wording, because acme.sh string-matches the detail and ignores the type.
+/// detail wording, because acme.sh string-matches the detail and ignores the type. The list is
+/// what this host can verify: ML-DSA only where CNG has post-quantum support, and an algorithm
+/// left off it is refused like one the release does not know (ADR 0113).
 /// </para>
 /// <para>
 /// This is also where failing to verify is counted, per client address, because this is the one
@@ -54,7 +57,8 @@ public sealed class JwsRequestReader(
     AcmeUrls urls,
     VerificationFailureRateLimiter failures,
     NonceRateLimiter nonceLimit,
-    ClientFailureMonitor clientFailures)
+    ClientFailureMonitor clientFailures,
+    IKeyAlgorithmSupport keySupport)
 {
     /// <summary>The media type every POST must be sent as (RFC 8555 §6.2).</summary>
     public const string ContentType = "application/jose+json";
@@ -77,6 +81,7 @@ public sealed class JwsRequestReader(
         // A caller already over the verification failure limit is refused before its JWS is read;
         // a failure other than a bad nonce takes a permit before it is answered, and is refused if
         // there was none. Either refusal is told how long is left in the window (ADR 0049).
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         FailureLimitOutcome<JwsReadResult> read = await failures
             .CountFailureAsync(
                 address,
@@ -146,6 +151,7 @@ public sealed class JwsRequestReader(
             body = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         return await VerifyAsync(body, keySource, urls.ForRequest(request), cancellationToken).ConfigureAwait(false);
     }
 
@@ -199,7 +205,11 @@ public sealed class JwsRequestReader(
             return Malformed("The JWS protected header must not carry 'crit': the ACME Server supports no JWS extensions.");
         }
 
-        if (header.Alg is null || !JwsAlgorithms.TryParse(header.Alg, out JwsAlgorithm algorithm))
+        IReadOnlyList<string> accepted = JwsAlgorithms.NamesAcceptedWith(keySupport);
+
+        if (header.Alg is null
+            || !JwsAlgorithms.TryParse(header.Alg, out JwsAlgorithm algorithm)
+            || !JwsAlgorithms.IsAcceptedWith(algorithm, keySupport))
         {
             return Refuse(
                 AcmeProblemTypes.BadSignatureAlgorithm,
@@ -207,7 +217,7 @@ public sealed class JwsRequestReader(
                 header.Alg is null
                     ? "The JWS protected header has no 'alg'."
                     : $"JWS signature algorithm '{ProblemDetail.Echo(header.Alg)}' is not supported.",
-                JwsAlgorithms.Names);
+                accepted);
         }
 
         if (header.Jwk is not null && header.Kid is not null)
@@ -282,11 +292,15 @@ public sealed class JwsRequestReader(
 
         if (key.Algorithm != algorithm)
         {
+            // A key binds one algorithm, the one an AKP JWK states in its own 'alg' (ADR 0113). A
+            // key whose algorithm this host cannot verify is not pointed to it as the fix.
             return Refuse(
                 AcmeProblemTypes.BadSignatureAlgorithm,
                 StatusCodes.Status400BadRequest,
-                $"JWS signature algorithm '{header.Alg}' does not match the key; use '{JwsAlgorithms.NameOf(key.Algorithm)}'.",
-                JwsAlgorithms.Names);
+                JwsAlgorithms.IsAcceptedWith(key.Algorithm, keySupport)
+                    ? $"JWS signature algorithm '{header.Alg}' does not match the key; use '{JwsAlgorithms.NameOf(key.Algorithm)}'."
+                    : $"JWS signature algorithm '{header.Alg}' does not match the key, which signs with '{JwsAlgorithms.NameOf(key.Algorithm)}', and this host cannot verify that; use a key of an algorithm listed.",
+                accepted);
         }
 
         byte[] signingInput = Encoding.ASCII.GetBytes(envelope.Protected + "." + envelope.Payload);
@@ -322,6 +336,7 @@ public sealed class JwsRequestReader(
                 return Refuse(AcmeProblemTypes.BadNonce, StatusCodes.Status400BadRequest, "JWS has no anti-replay nonce");
             }
 
+            // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             if (!await nonces.ConsumeAsync(header.Nonce, cancellationToken).ConfigureAwait(false))
             {
                 return Refuse(

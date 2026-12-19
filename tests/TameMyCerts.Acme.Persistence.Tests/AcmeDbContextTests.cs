@@ -95,6 +95,16 @@ public sealed class AcmeDbContextTests : IDisposable
     }
 
     [Fact]
+    public void A_context_configured_without_a_relational_provider_is_refused_as_an_invalid_operation()
+    {
+        // The deadlock retry is set on the relational provider's options (ADR 0119), so a context
+        // must have exactly one; without it there is nothing to set the retry on.
+        using AcmeDbContext context = new(new DbContextOptionsBuilder<AcmeDbContext>().Options);
+
+        Assert.Throws<InvalidOperationException>(() => context.Model);
+    }
+
+    [Fact]
     public async Task The_second_of_two_writers_to_save_the_same_row_is_refused()
     {
         // The token is application-managed rather than a SQL Server rowversion (ADR 0006), so

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using TameMyCerts.Acme.CertificationAuthority.Interop;
 using TameMyCerts.Acme.CertificationAuthority.Tests.Fakes;
+using TameMyCerts.Acme.Domain.Directory;
 using TameMyCerts.Acme.Domain.Issuance;
 
 namespace TameMyCerts.Acme.CertificationAuthority.Tests;
@@ -252,6 +253,9 @@ public sealed class CertificationAuthorityClientTests
             $"name \"{LongSanitizedShortName}\", as a sanitized name or a sanitized short name. No configuration string is " +
             "looked up by that name, lest one of them be sent another's requests.",
             message);
+        CertificationAuthorityNameCollision collision = Assert.Single(_client.NameCollisions);
+        Assert.Equal(LongSanitizedShortName, collision.Name);
+        Assert.Equal([LongSanitizedName, LongSanitizedShortName], collision.CertificationAuthorities);
     }
 
     [Fact]

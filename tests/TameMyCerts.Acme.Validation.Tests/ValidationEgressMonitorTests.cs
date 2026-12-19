@@ -516,6 +516,29 @@ public sealed class ValidationEgressMonitorTests
         Assert.Empty(_sink.Written);
     }
 
+    [Fact]
+    public void A_raised_6444_stays_raised_while_IPv4_falls_back_for_fewer_than_three_hosts_and_none_connects_over_IPv6()
+    {
+        DateTimeOffset since = _clock.GetUtcNow();
+
+        foreach (string host in new[] { "one", "two", "three" })
+        {
+            Record("a", Connection(ValidationAttemptClass.Success, "192.0.2.10", ValidationAttemptClass.ConnectTimeout), host);
+        }
+
+        _clock.Advance(ValidationEgressMonitor.Window);
+
+        // Below the threshold that raises it, but no connection goes over IPv6: nothing has cleared.
+        Record("a", Connection(ValidationAttemptClass.Success, "192.0.2.10", ValidationAttemptClass.ConnectTimeout), "one");
+        Assert.Equal([6444], _sink.Written.Select(adminEvent => adminEvent.Id));
+
+        Record("b", Connection(ValidationAttemptClass.Success, "2001:db8::1"));
+        AdminEvent cleared = _sink.Written[^1];
+        Assert.Equal(6445, cleared.Id);
+        Assert.Equal(ValidationEgressMonitor.Resolutions.Recovered, cleared.Field(AdminFieldNames.Resolution));
+        Assert.Equal(AuditTimestamp(since), cleared.Field(AdminFieldNames.Since));
+    }
+
     // Clearing: recovered, or nothing measured for a full window.
 
     [Fact]

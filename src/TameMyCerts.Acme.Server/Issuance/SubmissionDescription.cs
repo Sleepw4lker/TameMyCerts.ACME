@@ -35,6 +35,7 @@ public sealed class SubmissionDescription(
         RequestOrigin origin,
         CancellationToken cancellationToken)
     {
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         IReadOnlyDictionary<string, string> validated = await ValidatedTypesAsync(order, cancellationToken).ConfigureAwait(false);
         string validation = SubmissionAttributes.DescribeValidation(order, validated);
         IReadOnlyList<RequestAttributeEntry> attributes = AttributesOf(order, account, origin, SubmissionAttributes.DescribeTypes(order, validated));

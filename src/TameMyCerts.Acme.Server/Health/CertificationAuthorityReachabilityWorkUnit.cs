@@ -140,6 +140,7 @@ public sealed partial class CertificationAuthorityReachabilityWorkUnit(
 
                     return true;
                 },
+                // Stryker disable once String: the enumeration's TimeoutException is caught and dropped below; each probe reports its own deadline, so this text is never read
                 since => string.Create(
                     CultureInfo.InvariantCulture,
                     $"The Certification Authorities were not enumerated within {CallDeadline.TotalSeconds} seconds; the call has been waiting since {since:u}."),

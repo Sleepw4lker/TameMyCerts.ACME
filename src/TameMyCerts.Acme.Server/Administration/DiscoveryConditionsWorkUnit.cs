@@ -167,6 +167,7 @@ public sealed partial class DiscoveryConditionsWorkUnit : IBackgroundWorkUnit
 
             // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             await store.AddAsync([.. _unrecorded], cancellationToken).ConfigureAwait(false);
+            // Stryker disable once Statement: no row is ever deleted, so the next run reads these back and ExceptWith above drops them before anything is added
             _unrecorded.Clear();
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)

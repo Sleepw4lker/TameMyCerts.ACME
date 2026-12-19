@@ -19,6 +19,7 @@ internal static class CertificateTemplateSchema
     /// The version an attribute value means, treating anything the directory did not hold as
     /// version 1.
     /// </summary>
+    // Stryker disable once Equality: at equality both branches give the same value
     public static int VersionOf(int attribute) => attribute < Version1 ? Version1 : attribute;
 
     /// <summary>

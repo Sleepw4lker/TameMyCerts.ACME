@@ -583,7 +583,7 @@ public sealed class UnhandledFailureTests
 
         if (!chunked)
         {
-            context.Request.ContentLength = 65536 + 1024;
+            context.Request.ContentLength = 131072 + 1024;
         }
         else
         {

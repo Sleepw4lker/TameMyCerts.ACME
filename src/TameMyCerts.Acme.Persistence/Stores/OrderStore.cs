@@ -127,7 +127,7 @@ public sealed partial class OrderStore(AcmeDbContext database, DbContextOptions<
         DateTime now,
         CancellationToken cancellationToken)
     {
-        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
+        // Stryker disable once Boolean,Equality: no synchronization context here, so ConfigureAwait(true) is equivalent; and an Order that expires at this very moment reads invalid through StatusAt below, which drops it either way
         List<Order> candidates = await database.Orders
             .Include(order => order.Authorizations)
             .Where(order => order.AccountId == accountId

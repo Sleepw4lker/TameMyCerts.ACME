@@ -9,7 +9,7 @@ using TameMyCerts.Acme.Server.Tests.Harness;
 namespace TameMyCerts.Acme.Server.Tests.Endpoints;
 
 /// <summary>
-/// Values far longer than any client sends, yet inside the 64 KiB a request body may have at the
+/// Values far longer than any client sends, yet inside the 128 KiB a request body may have at the
 /// wire (ADR 0056), which the in-memory host does not enforce: a 'kid' of ten thousand characters,
 /// a DNS Identifier one character over the 253 a name may have, and a CSR that fills the body with
 /// thousands of subject alternative names or one large unknown extension. Each is answered with
@@ -27,7 +27,7 @@ public sealed class OversizedValueTests
     private const string DnsName = "www.example.test";
 
     /// <summary>The largest request body the wire lets through (ADR 0056).</summary>
-    private const int WireLimit = 65_536;
+    private const int WireLimit = 131_072;
 
     /// <summary>How many times each size of CSR is finalized; the fastest of them is the one compared.</summary>
     private const int Rounds = 3;
@@ -39,8 +39,8 @@ public sealed class OversizedValueTests
     /// </summary>
     private const int MaximumRatio = 8;
 
-    /// <summary>Short names, so that as many as possible fit: 2,300 of them fill the body nearly to the wire limit.</summary>
-    private static readonly string[] s_namesNotOnTheOrder = [.. Enumerable.Range(0, 2_300).Select(index => $"n{index:D4}.example")];
+    /// <summary>Short names, so that as many as possible fit: 4,700 of them fill the body nearly to the wire limit.</summary>
+    private static readonly string[] s_namesNotOnTheOrder = [.. Enumerable.Range(0, 4_700).Select(index => $"n{index:D4}.example")];
 
     /// <summary>What a CSR naming the Order's name and all of <see cref="s_namesNotOnTheOrder"/> is answered with.</summary>
     private static readonly string s_boundedRefusal = BoundedRefusal(s_namesNotOnTheOrder.Length);
@@ -172,7 +172,7 @@ public sealed class OversizedValueTests
             // duplicate certificate limit.
             string name = $"www{++finalizations}.example.test";
             AcmeResponse order = await client.MakeReadyAsync(harness, cancellationToken, ("dns", name));
-            byte[] csr = WithUnknownExtension(key, name, nearTheLimit ? 35_000 : 35_000 / 4);
+            byte[] csr = WithUnknownExtension(key, name, nearTheLimit ? 70_000 : 70_000 / 4);
             int submitted = harness.CertificationAuthorityClient.Submissions.Count;
 
             (AcmeResponse finalized, TimeSpan elapsed) = await FinalizeTimedAsync(client, order, csr, nearTheLimit, cancellationToken);
@@ -239,7 +239,7 @@ public sealed class OversizedValueTests
     /// <summary>
     /// Finalizes and times it; <paramref name="nearTheWireLimit"/> also checks that the request
     /// body is near the wire limit and inside it: the CSR is encoded twice in base64url on its way
-    /// into the body, so a CSR of about 35 KB fills the 64 KiB.
+    /// into the body, so a CSR of about 70 KB fills the 128 KiB.
     /// </summary>
     private static async Task<(AcmeResponse Response, TimeSpan Elapsed)> FinalizeTimedAsync(
         AcmeTestClient client,

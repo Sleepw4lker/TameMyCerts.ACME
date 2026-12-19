@@ -29,6 +29,7 @@ public static class AcmePayload
         {
             request = JsonSerializer.Deserialize<TRequest>(payload, AcmeJson.Options);
         }
+        // Stryker disable once Block: the mutated method sets its out parameters to null first, and the deserializer threw before it assigned the request, so the request is null with the block or without it
         catch (JsonException)
         {
             request = null;

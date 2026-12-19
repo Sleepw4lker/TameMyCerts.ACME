@@ -140,7 +140,8 @@ public sealed class OrderFinalizationTests : IDisposable
                 new CertificationAuthorityAnswerMonitor(new TameMyCerts.Acme.Domain.Administration.AdminConditionTrackers(AdminEvents(), _clock), new CorrelationContext(NullLogger<CorrelationContext>.Instance)),
                 new TameMyCerts.Acme.Domain.Administration.ClientFailureMonitor(new TameMyCerts.Acme.Domain.Administration.AdminConditionTrackers(
                     new TameMyCerts.Acme.Domain.Administration.AdminEventFloodControl(new FakeAdminEventSink(), _clock, NullLogger<TameMyCerts.Acme.Domain.Administration.AdminEventFloodControl>.Instance),
-                    _clock)),
+                    _clock),
+                    () => 3),
                 correlation,
                 logger,
                 NullLogger<OrphanedSubmissionWorkUnit>.Instance),

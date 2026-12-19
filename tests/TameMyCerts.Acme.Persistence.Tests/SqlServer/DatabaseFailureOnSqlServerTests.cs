@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using TameMyCerts.Acme.Domain.Nonces;
 using TameMyCerts.Acme.Persistence.SqlServer;
 using TameMyCerts.Acme.Tests;
@@ -187,7 +188,8 @@ public sealed class DatabaseFailureOnSqlServerTests : IDisposable
         // The reader keeps its shared lock on each row it has read until the statement ends
         // (REPEATABLE READ), and gives way in a deadlock (LOW): a read that holds one row and waits
         // for the next, while the holder of the next waits for the first.
-        await using AcmeDbContext reading = _database.NewContext();
+        using CapturedLog log = new();
+        await using AcmeDbContext reading = _database.NewContext(log);
         await reading.Database.OpenConnectionAsync(cancellationToken);
         await reading.Database.ExecuteSqlRawAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; SET DEADLOCK_PRIORITY LOW", cancellationToken);
         short readerSession = await SessionOfAsync((SqlConnection)reading.Database.GetDbConnection(), cancellationToken);
@@ -210,5 +212,50 @@ public sealed class DatabaseFailureOnSqlServerTests : IDisposable
         List<string> answered = await read.WaitAsync(s_patience, cancellationToken);
 
         Assert.Empty(answered);
+
+        // The deadlock was answered by the second run, so the Diagnostic Log has no Error for it
+        // (#1925). A read is chosen while its rows are read, after its statement started, so
+        // Entity Framework Core writes no failed statement for it at all.
+        Assert.DoesNotContain(log.Lines, line => line.Level >= LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task A_sweep_chosen_as_a_deadlock_victim_is_run_once_more_and_leaves_no_error()
+    {
+        RequireSqlServer();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await AddNoncesAsync(cancellationToken, "first", "second");
+
+        // The sweep deletes in expiry order, the table's clustering, and gives way in a deadlock
+        // (LOW): it holds the first row and waits for the second, while the holder of the second
+        // waits for the first. This is the retention sweep's batch delete of #1925.
+        using CapturedLog log = new();
+        await using AcmeDbContext sweeping = _database.NewContext(log);
+        await sweeping.Database.OpenConnectionAsync(cancellationToken);
+        await sweeping.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY LOW", cancellationToken);
+        short sweeperSession = await SessionOfAsync((SqlConnection)sweeping.Database.GetDbConnection(), cancellationToken);
+
+        await using SqlConnection holder = await ConnectAsync(cancellationToken);
+        short holderSession = await SessionOfAsync(holder, cancellationToken);
+        await using SqlTransaction holding = holder.BeginTransaction();
+        await ExecuteAsync(holder, "DELETE FROM Nonces WHERE Value = 'second'", cancellationToken, holding);
+
+        DateTime cutOff = new(2026, 3, 1, 14, 0, 0, DateTimeKind.Utc);
+        Task<int> sweep = sweeping.Nonces.Where(nonce => nonce.ExpiresAtUtc <= cutOff).ExecuteDeleteAsync(cancellationToken);
+        await WaitUntilBlockedAsync(sweeperSession, holderSession, cancellationToken);
+
+        // The cycle closes: the sweep is the victim and its delete is rolled back whole, the
+        // holder deletes both rows, and the sweep, run again, finds none left.
+        Task crossing = ExecuteAsync(holder, "DELETE FROM Nonces WHERE Value = 'first'", cancellationToken, holding);
+        await crossing.WaitAsync(s_patience, cancellationToken);
+        await holding.CommitAsync(cancellationToken);
+
+        int swept = await sweep.WaitAsync(s_patience, cancellationToken);
+
+        Assert.Equal(0, swept);
+        Assert.DoesNotContain(log.Lines, line => line.Level >= LogLevel.Error);
+        CapturedLogLine failed = Assert.Single(log.FailedStatements);
+        Assert.Equal(LogLevel.Information, failed.Level);
+        Assert.Contains("DELETE", failed.Message, StringComparison.Ordinal);
     }
 }

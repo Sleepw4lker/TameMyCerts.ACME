@@ -23,14 +23,16 @@ namespace TameMyCerts.Acme.Server.Protocol;
 /// base64url — padded, or standard base64, which is the kind of quirk the trace exists to find —
 /// is decoded as what it is and said to be so; one that decodes as nothing is shown by length
 /// only, since it might still be a nonce in some spelling. A key rollover carries a second JWS in
-/// its payload, whose header may carry a nonce as well; that payload is treated the same way,
-/// and any other payload is left encoded and untouched.
+/// its payload, and a newAccount payload may carry one as its external account binding; the
+/// header of either may carry a nonce as well. Such a payload is treated the same way, and any
+/// other payload is left encoded and untouched.
 /// </para>
 /// <para>
 /// A contact address is personal data the ACME Server discards, so it must not reach a sink either
 /// (ADR 0009), and base64url hides nothing. A payload with a top-level <c>contact</c> member is
 /// therefore shown decoded, the way a protected header is, with the member's value, of whatever
-/// JSON type, replaced by the number of entries it held.
+/// JSON type, replaced by the number of entries it held. The contact and any JWS nested in the same
+/// payload are redacted in one pass, so that neither keeps the other from being redacted.
 /// </para>
 /// <para>
 /// Members are found the way the JWS reader finds them: by parsing the body as JSON and comparing
@@ -57,7 +59,7 @@ public static class ProtocolTraceRedaction
 
     private static readonly string[] s_segments = ["protected", "payload"];
     private static readonly string[] s_nonce = ["nonce"];
-    private static readonly string[] s_contact = ["contact"];
+    private static readonly string[] s_payloadMembers = ["protected", "payload", "contact"];
 
     /// <summary>
     /// What stands in for the value of a member, given a reader at the value's first token and
@@ -89,7 +91,7 @@ public static class ProtocolTraceRedaction
     public static string ContactPlaceholder(int entries) => $"<contact redacted; {entries} entries>";
 
     /// <summary>The JSON with its <c>protected</c> and <c>payload</c> segments redacted, at any depth; null when it is not JSON.</summary>
-    private static string? RedactSegments(string json) => RewriteMembers(json, s_segments, topLevelOnly: false, RedactSegment);
+    private static string? RedactSegments(string json) => RewriteMembers(json, s_segments, RedactSegment);
 
     private static string? RedactSegment(string member, ref Utf8JsonReader value, string sent)
     {
@@ -127,17 +129,39 @@ public static class ProtocolTraceRedaction
             return null;
         }
 
-        // A key rollover's payload is a JWS of its own, with a protected header of its own.
-        string? inner = RedactSegments(decoded.Text);
+        string payload = RedactPayload(decoded.Text);
 
-        if (inner is not null && inner != decoded.Text)
+        return payload == decoded.Text ? null : Shown(segment, decoded, escapes, payload);
+    }
+
+    /// <summary>
+    /// The payload with its top-level <c>contact</c> member replaced by how many entries it held,
+    /// whatever JSON type it is, its <c>protected</c> and <c>payload</c> segments redacted at any
+    /// depth, and every other byte as sent. A payload that is not JSON but still mentions a contact
+    /// is not shown at all, since nothing tells where the address is.
+    /// </summary>
+    /// <remarks>
+    /// A key rollover's payload is a JWS of its own, with a protected header of its own, and a
+    /// newAccount payload may carry one too, as its external account binding, beside its contact.
+    /// Both are redacted in the one pass: neither placeholder is JSON, so a second pass over the
+    /// first one's text would find nothing it could read.
+    /// </remarks>
+    private static string RedactPayload(string payload) =>
+        RewriteMembers(payload, s_payloadMembers, RedactPayloadMember)
+        ?? (payload.Contains("contact", StringComparison.OrdinalIgnoreCase) ? "<not JSON; not shown, it mentions a contact>" : payload);
+
+    /// <summary>A <c>contact</c> member only at the top level, where the account's addresses are; a segment at any depth.</summary>
+    private static string? RedactPayloadMember(string member, ref Utf8JsonReader value, string sent)
+    {
+        if (member is not "contact")
         {
-            return Shown(segment, decoded, escapes, inner);
+            return RedactSegment(member, ref value, sent);
         }
 
-        string contact = RedactContact(decoded.Text);
-
-        return contact == decoded.Text ? null : Shown(segment, decoded, escapes, contact);
+        // A value of a top-level member is at depth 1, the start of an array or object included.
+        return value.CurrentDepth is not 1
+            ? null
+            : ContactPlaceholder(value.TokenType is JsonTokenType.StartArray ? CountEntries(ref value) : 1);
     }
 
     private static string Shown(string segment, Segment decoded, string escapes, string redacted) =>
@@ -148,29 +172,17 @@ public static class ProtocolTraceRedaction
     /// type, replaced by its length. A header that is not JSON is not shown at all.
     /// </summary>
     private static string RedactNonce(string header) =>
-        RewriteMembers(header, s_nonce, topLevelOnly: false, NoncePlaceholder) ?? "<not JSON; not shown>";
+        RewriteMembers(header, s_nonce, NoncePlaceholder) ?? "<not JSON; not shown>";
 
     private static string? NoncePlaceholder(string member, ref Utf8JsonReader value, string sent) =>
         value.TokenType is JsonTokenType.String ? $"\"{Placeholder(sent.Length - 2)}\"" : Placeholder(sent.Length);
-
-    /// <summary>
-    /// The payload with the value of its top-level <c>contact</c> member replaced by how many entries
-    /// it held, whatever JSON type it is, and every other byte as sent. A payload that is not JSON
-    /// but still mentions a contact is not shown at all, since nothing tells where the address is.
-    /// </summary>
-    private static string RedactContact(string payload) =>
-        RewriteMembers(payload, s_contact, topLevelOnly: true, ContactCount)
-        ?? (payload.Contains("contact", StringComparison.OrdinalIgnoreCase) ? "<not JSON; not shown, it mentions a contact>" : payload);
-
-    private static string? ContactCount(string member, ref Utf8JsonReader value, string sent) =>
-        ContactPlaceholder(value.TokenType is JsonTokenType.StartArray ? CountEntries(ref value) : 1);
 
     /// <summary>
     /// The JSON with the value of every member named one of <paramref name="members"/>, matched by
     /// its decoded name, replaced by what <paramref name="rewrite"/> makes of it, and every other
     /// byte as sent; the same text when nothing was replaced, and null when it is not JSON.
     /// </summary>
-    private static string? RewriteMembers(string json, string[] members, bool topLevelOnly, Rewrite rewrite)
+    private static string? RewriteMembers(string json, string[] members, Rewrite rewrite)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         StringBuilder rewritten = new();
@@ -182,7 +194,7 @@ public static class ProtocolTraceRedaction
 
             while (reader.Read())
             {
-                if (reader.TokenType is not JsonTokenType.PropertyName || (topLevelOnly && reader.CurrentDepth is not 1))
+                if (reader.TokenType is not JsonTokenType.PropertyName)
                 {
                     continue;
                 }

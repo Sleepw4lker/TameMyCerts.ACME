@@ -134,6 +134,11 @@ public sealed class DatabaseSchemaCheckTests
         Assert.Empty(Logged(harness, LogLevel.Critical));
         Assert.Null(Record.Exception(check.ThrowIfRefused));
         Assert.False(check.IsUnanswered);
+        // The start said what it found, once.
+        Assert.StartsWith(
+            "The database's schema is current: all ",
+            Assert.Single(Logged(harness, LogLevel.Information)).Message,
+            StringComparison.Ordinal);
     }
 
     [Fact]

@@ -14,12 +14,16 @@ _Avoid_: the app, the service, TameMyCerts (that is the sibling policy module pr
 The Active Directory principal the ACME Server runs as, and the principal that appears in the CA database as the requester of every certificate it issues.
 _Avoid_: service account, app pool identity
 
+**gMSA**:
+A group Managed Service Account: an Active Directory account for a service, whose password the domain manages and only the hosts allowed to retrieve it can use. The recommended Enrollment Identity.
+_Avoid_: managed account, MSA (a standalone Managed Service Account is another thing)
+
 **Audit Event**:
 A record of a state change affecting certificate trust, account identity, the set of Published Templates the ACME Server offers, or the ACME Server's own operation — starting, stopping, taking up or rejecting a change of configuration, its database nearing or reaching its size limit, a Certification Authority it submits to becoming unreachable or reachable again, its Administration Probe failing, being refused or succeeding again, an Audit Event it could not write, and an Order refused for asking for the same certificate too often, which changes no state but names the client — written where Windows administrators and collectors already look. Complete enough on its own to reconstruct what happened, without reference to the Diagnostic Log.
 _Avoid_: log entry, event, audit log, audit record
 
 **Admin Event**:
-A record of a condition an administrator must act on, written to the ACME Server's Admin channel (`TameMyCerts-ACME/Admin`) when it begins and when it clears: either a condition of the ACME Server's environment, or a client-side failure that persists and so threatens a certificate's continuity. No single request or attempt, and no anonymous caller, can raise one. Every Admin Event goes through the flood control, and its message stands on its own. A condition that already has an Audit Event is written as both.
+A record of a condition an administrator must act on, written to the ACME Server's Admin channel (`TameMyCerts-ACME/Admin`) when it begins and when it clears: either a condition of the ACME Server's environment, or a client-side failure that persists and so threatens a certificate's continuity. A single Validation attempt is never one; a terminal failure is, from the first by default (`Acme:AdminEvents:ClientFailuresInARow`). Every Admin Event goes through the flood control, and its message stands on its own. A condition that already has an Audit Event is written as both.
 _Avoid_: operational event, alert
 
 **Diagnostic Log**:
@@ -96,9 +100,53 @@ _Avoid_: Enroll (on the CA), CA enroll permission
 The permission on a Certification Authority's Security tab that revocation needs. AD CS calls a holder a certificate manager, or CA officer. Needed only while revocation is enabled; Manage CA never is.
 _Avoid_: officer right, Certificate Manager right, right to revoke
 
+**Manage CA**:
+The permission on a Certification Authority's Security tab that makes a principal a CA administrator, who configures the Certification Authority and publishes its CRLs. The Enrollment Identity never needs it.
+_Avoid_: CA admin right, full control (on the CA)
+
+**Enroll**:
+The permission on a Certificate Template that lets a principal request certificates from it, together with Read. The Enrollment Identity needs it on every Certificate Template the ACME Server serves, and Request Certificates on the Certification Authority besides.
+_Avoid_: enrollment right, enroll permission (in prose)
+
+**Autoenroll**:
+The permission on a Certificate Template that lets a principal receive certificates from it through autoenrollment, together with Read and Enroll. The Enrollment Identity must not hold it on a Certificate Template the ACME Server is to serve.
+_Avoid_: auto-enroll, autoenrollment permission
+
+**Autoenrollment**:
+Windows requesting and renewing a computer's or a user's certificates by itself, from the Certificate Templates on which it holds Autoenroll, once Group Policy switches it on. It renews inside the Certificate Template's Renewal Period. The ACME Server's own HTTPS certificate is renewed this way; the certificates of ACME clients never are.
+_Avoid_: auto-enrollment, automatic renewal (for ACME)
+
+**Configuration string**:
+How `certutil` and `certreq` name a Certification Authority with `-config`: the DNS name of its host, a backslash, and the Certification Authority's name (`ca.contoso.com\CONTOSO-ISSUING-CA`).
+_Avoid_: CA path, CA connection string
+
+**CRL**:
+A certificate revocation list: the list of revoked certificates a Certification Authority signs and publishes on a schedule. A relying party learns of a revocation only from the next CRL.
+_Avoid_: revocation file
+
+**CRL distribution point**:
+A location relying parties fetch a Certification Authority's CRL from, written into the CDP extension of the certificates it issues. Abbreviated CDP.
+_Avoid_: CRL URL, revocation endpoint
+
+**AIA**:
+Authority Information Access: the certificate extension that tells a relying party where to fetch the certificate of the Certification Authority that issued a certificate, and the locations a Certification Authority writes into it.
+_Avoid_: issuer URL, CA certificate URL
+
 **Certificate Template**:
-An ADCS issuance policy, discovered as a `pKICertificateTemplate` object. Identified by its `msPKI-Cert-Template-OID`; named by its `cn`, never its `displayName`. The `cn` cannot change in Active Directory, so a duplicated template is a different Certificate Template, whatever it is named. The word between the ACME Server and a Certification Authority, and in everything written for PKI administrators (the Readiness Report, Audit Events, the Diagnostic Log, the operations manual); on the PKI side it is never called a profile. What an ACME client, or the person running it, sees is the **Profile** below.
+An ADCS issuance policy, discovered as a `pKICertificateTemplate` object. Identified by its `msPKI-Cert-Template-OID`; named by its `cn`, never its `displayName`. A duplicated template is a different Certificate Template, whatever it is named. The console's *Change Names* changes the `cn` by deleting the template and recreating it with the same `msPKI-Cert-Template-OID`, so it stays the same Certificate Template under a new name: its Profile is renamed, and the Certification Authority must publish it again under the new name. The word between the ACME Server and a Certification Authority, and in everything written for PKI administrators (the Readiness Report, Audit Events, the Diagnostic Log, the operations manual); on the PKI side it is never called a profile. What an ACME client, or the person running it, sees is the **Profile** below.
 _Avoid_: profile (on the PKI side), policy, cert type
+
+**Schema version**:
+The generation of a Certificate Template's layout, `msPKI-Template-Schema-Version`, which its Compatibility tab decides. The ACME Server serves schema version 3 and later. Not the Template Revision.
+_Avoid_: template version (for this sense), compatibility level
+
+**Key Storage Provider**:
+The provider category on a Certificate Template's Cryptography tab for the providers of Cryptography API: Next Generation (CNG), as opposed to a legacy cryptographic service provider (CSP). Only a Certificate Template with a Key Storage Provider states its key algorithm, so only such a template is served.
+_Avoid_: KSP (in prose), CNG provider
+
+**Template cache**:
+The copy of the Certificate Templates a Certification Authority's host keeps in its registry, refreshed from Active Directory on a schedule of its own. The Certification Authority enforces this copy, so an edited Certificate Template takes effect there at the next refresh, or at once after `certutil -pulse` on that host or a restart of its certificate service.
+_Avoid_: CA template copy, template replica
 
 **Application Policies**:
 The AD CS consoles' name for extended key usages, on a Certificate Template's Extensions tab.
@@ -127,6 +175,10 @@ _Avoid_: valid, allowed, permitted, supported
 **Discovery View**:
 What discovery last judged: the Certification Authorities and their Certificate Templates, each Published Template with whether it is Servable and why not, the Profiles and where a request that names none lands, and what was read with them (when Active Directory was read, as whom, and the Request Agent Certificates the host holds). Built after each directory refresh and whenever a Certification Authority's answer changes, replaced as a whole, never changed in place; whatever needs more than one of these facts for one request, report or check reads them all from one Discovery View.
 _Avoid_: directory view (the ACME Directory is another thing), snapshot
+
+**Discovery interval**:
+How long a Discovery View is served before Active Directory is read again, `Acme:Discovery:RefreshInterval`. A change in Active Directory, such as a Certificate Template published or granted Enroll, is seen within one discovery interval.
+_Avoid_: refresh period, cache lifetime
 
 **Offline Template**:
 A Certificate Template that lets the requester determine the subject and subject alternative names, instead of the Certification Authority building them from the requester's directory object. A Certificate Template that is not one of these is not Servable. Describes the template only: it says nothing about whether the Certification Authority is online, and an offline CA is unrelated.
@@ -179,6 +231,18 @@ _Avoid_: CA certificate, intermediate, issuer certificate
 A registered public key, global to the ACME Server. Has no Active Directory identity.
 _Avoid_: user, tenant, subscriber, client
 
+**Account key**:
+The key pair that is an Account: the client signs every request with its private key, and the ACME Server holds only the public key. A key rollover replaces it.
+_Avoid_: account certificate, client key
+
+**Key rollover**:
+Replacing an Account's key with a new one through the keyChange resource. The Account, its URL and its Orders stay the same; only the key that signs for it changes.
+_Avoid_: key renewal, rekey
+
+**JWS signature algorithm**:
+The algorithm a client signs its requests with, named in each request's `alg`, such as ES256, RS256 or ML-DSA-65. Each is bound to the type of the Account key.
+_Avoid_: cipher, signing mode
+
 **Directory URL**:
 The one URL an ACME client is given, `https://<host>/acme/directory`, whose directory lists the URLs of everything else.
 _Avoid_: ACME URL, server URL, endpoint
@@ -199,7 +263,7 @@ _Avoid_: key log, key archive
 The TXT record a DNS administrator publishes at `_validation-persist.<name>` for the `dns-persist-01` challenge: an issuer domain name, the hashed Account URI that binds the name to one Account, and optionally `policy=wildcard` and a `persistUntil` date. It authorizes its Account until it is removed or its date passes, which makes it a standing authorization.
 _Avoid_: persistent record, validation record, standing record
 
-**Issuer Domain Name**:
+**Issuer domain name**:
 A name this ACME Server advertises for `dns-persist-01`, which every dns-persist-01 Record must name to be for this ACME Server. By default the host of `Acme:BaseUrl`; renaming one means republishing the records that carry it.
 _Avoid_: issuer name, CA name, issuer identifier
 
@@ -254,6 +318,10 @@ _Avoid_: verification, checking
 **Failure Class**:
 How one Validation attempt ended, by the layer it reached: `connect-timeout`, `network-unreachable`, `host-unreachable`, `refused`, `tls`, `http-answer`, `dns-no-answer`, `dns-answer`, `other`, or `success`. Kept for the Diagnostic Log and the egress aggregator, which counts attempts across Accounts and networks to tell a broken way out of the ACME Server's host from a client host that does not answer; never part of a Challenge's error.
 _Avoid_: error type, failure reason
+
+**Terminal failure**:
+An Authorization that failed for good (Audit Event 2004) or a request the Certification Authority denied (Audit Event 2002): an outcome a client retries only at its next run, never a single Validation attempt.
+_Avoid_: final error, hard failure
 
 **Validation Target**:
 The host the ACME Server reaches out to in order to perform a Challenge: an `http-01` hop, a `tls-alpn-01` peer, a `dns-01` name server. Named by the Identifier or by what a redirect or a delegation leads to, which is why its address is the ACME Server's decision and not the client's (ADR 0044). A Connection Target or a Query Target, which is the distinction an address rule is written in terms of (ADR 0045).

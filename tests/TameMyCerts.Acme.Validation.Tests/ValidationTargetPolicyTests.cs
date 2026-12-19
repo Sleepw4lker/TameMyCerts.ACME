@@ -344,6 +344,14 @@ public sealed class ValidationTargetPolicyTests
     }
 
     [Fact]
+    public void Refuses_to_judge_no_Identifier()
+    {
+        Assert.Equal(
+            "identifier",
+            Assert.Throws<ArgumentNullException>(() => ValidationTargets.Policy().RefusalFor(null!)).ParamName);
+    }
+
+    [Fact]
     public void States_several_ranges_of_one_setting_as_a_comma_separated_list()
     {
         var logger = new RecordingLogger<ValidationTargetPolicy>();

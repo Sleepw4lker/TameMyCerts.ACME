@@ -352,6 +352,7 @@ public sealed partial class OrderFinalization(
         RequestOrigin origin)
     {
         // The publishers are tried in turn until one answers; what that answer was is settled here.
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         CertificationAuthoritySubmissionOutcome outcome = await _submission
             .SubmitAsync(order, request, signed, template, publishers, attributes)
             .ConfigureAwait(false);

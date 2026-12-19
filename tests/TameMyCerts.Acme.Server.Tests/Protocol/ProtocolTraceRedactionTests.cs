@@ -150,6 +150,90 @@ public sealed class ProtocolTraceRedactionTests
         Assert.Contains($"\"payload\":<{B64(payload).Length} chars base64url; decoded: <not JSON; not shown, it mentions a contact>>", traced);
     }
 
+    private const string Address = "alice@example.test";
+
+    private static string Jws(string header, string payload) =>
+        "{\"protected\":\"" + B64(header) + "\",\"payload\":\"" + B64(payload) + "\",\"signature\":\"sig\"}";
+
+    [Fact]
+    public void A_newAccount_payload_with_an_external_account_binding_has_its_contact_redacted_and_the_binding_header_shown_decoded()
+    {
+        // Every client configured with EAB credentials sends this beside its contact.
+        string eabHeader = "{\"alg\":\"HS256\",\"kid\":\"kid-1\",\"url\":\"https://acme.example.test/acme/new-account\"}";
+        string eabPayload = B64("{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"x\",\"y\":\"y\"}");
+        string payload = "{\"termsOfServiceAgreed\":true,\"contact\":[\"mailto:" + Address + "\"],\"externalAccountBinding\":{\"protected\":\""
+            + B64(eabHeader) + "\",\"payload\":\"" + eabPayload + "\",\"signature\":\"mac\"}}";
+
+        string traced = ProtocolTraceRedaction.RequestBody(Jws(payload));
+
+        Assert.DoesNotContain(Address, traced);
+        Assert.DoesNotContain(B64(payload), traced);
+        Assert.Contains(
+            $"\"payload\":<{B64(payload).Length} chars base64url; decoded: {{\"termsOfServiceAgreed\":true,\"contact\":<contact redacted; 1 entries>,"
+            + $"\"externalAccountBinding\":{{\"protected\":<{B64(eabHeader).Length} chars base64url; decoded: {eabHeader}>,\"payload\":\"{eabPayload}\",\"signature\":\"mac\"}}}}>",
+            traced);
+    }
+
+    [Fact]
+    public void A_payload_with_a_contact_and_any_nested_protected_member_has_its_contact_redacted()
+    {
+        string payload = "{\"contact\":[\"mailto:" + Address + "\"],\"x\":{\"protected\":\"e30\"}}";
+
+        string traced = ProtocolTraceRedaction.RequestBody(Jws(payload));
+
+        Assert.DoesNotContain(Address, traced);
+        Assert.DoesNotContain(B64(payload), traced);
+        Assert.Contains(
+            $"\"payload\":<{B64(payload).Length} chars base64url; decoded: {{\"contact\":<contact redacted; 1 entries>,\"x\":{{\"protected\":<3 chars base64url; decoded: {{}}>}}}}>",
+            traced);
+    }
+
+    [Fact]
+    public void A_payload_that_is_a_JWS_of_its_own_beside_a_contact_has_its_contact_and_the_nonces_in_it_redacted()
+    {
+        // A key rollover's payload is a JWS at the payload's own top level; a contact beside it,
+        // and one in the payload of that JWS, are redacted as well as its nonce.
+        string innerHeader = "{\"alg\":\"ES256\",\"nonce\":\"" + Nonce + "\",\"url\":\"x\",\"jwk\":{}}";
+        string innerPayload = "{\"account\":\"a\",\"contact\":[\"mailto:bob@example.test\",\"mailto:carol@example.test\"]}";
+        string payload = "{\"protected\":\"" + B64(innerHeader) + "\",\"contact\":[\"mailto:" + Address + "\"],\"payload\":\"" + B64(innerPayload)
+            + "\",\"signature\":\"inner\"}";
+
+        string traced = ProtocolTraceRedaction.RequestBody(Jws(payload));
+
+        Assert.DoesNotContain(Address, traced);
+        Assert.DoesNotContain("bob@", traced);
+        Assert.DoesNotContain("carol@", traced);
+        Assert.DoesNotContain(Nonce, traced);
+        Assert.Contains(
+            $"\"payload\":<{B64(payload).Length} chars base64url; decoded: {{"
+            + $"\"protected\":<{B64(innerHeader).Length} chars base64url; decoded: {{\"alg\":\"ES256\",\"nonce\":\"<nonce redacted; 43 chars>\",\"url\":\"x\",\"jwk\":{{}}}}>,"
+            + "\"contact\":<contact redacted; 1 entries>,"
+            + $"\"payload\":<{B64(innerPayload).Length} chars base64url; decoded: {{\"account\":\"a\",\"contact\":<contact redacted; 2 entries>}}>,"
+            + "\"signature\":\"inner\"}>",
+            traced);
+    }
+
+    [Fact]
+    public void An_account_update_with_a_contact_and_a_nested_protected_member_has_its_contact_and_the_nonce_in_it_redacted()
+    {
+        // A POST to the Account URL goes through the same path as newAccount.
+        string header = "{\"alg\":\"ES256\",\"kid\":\"https://acme.example.test/acme/acct/1\",\"nonce\":\"" + Nonce.ToUpperInvariant()
+            + "\",\"url\":\"https://acme.example.test/acme/acct/1\"}";
+        string nested = "{\"nonce\":\"" + Nonce + "\"}";
+        string payload = "{\"contact\":[\"mailto:" + Address + "\",\"mailto:dave@example.test\"],\"x\":{\"protected\":\"" + B64(nested) + "\"}}";
+
+        string traced = ProtocolTraceRedaction.RequestBody(Jws(header, payload));
+
+        Assert.DoesNotContain(Address, traced);
+        Assert.DoesNotContain("dave@", traced);
+        Assert.DoesNotContain(Nonce, traced);
+        Assert.DoesNotContain(Nonce.ToUpperInvariant(), traced);
+        Assert.Contains(
+            $"\"payload\":<{B64(payload).Length} chars base64url; decoded: {{\"contact\":<contact redacted; 2 entries>,"
+            + $"\"x\":{{\"protected\":<{B64(nested).Length} chars base64url; decoded: {{\"nonce\":\"<nonce redacted; 43 chars>\"}}>}}}}>",
+            traced);
+    }
+
     [Fact]
     public void A_body_that_is_not_a_JWS_at_all_is_left_as_sent()
     {

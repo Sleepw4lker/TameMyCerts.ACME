@@ -161,6 +161,22 @@ public sealed class DiscoveryConditionsTests
     }
 
     [Fact]
+    public async Task A_template_chosen_for_Server_Authentication_for_one_key_is_enough_though_another_key_finds_none()
+    {
+        // The ML-DSA template serves Client Authentication only, so a client sending that key and
+        // asking for nothing special finds no template; one sending the ECDSA key does, and some
+        // client being served is what keeps the condition away.
+        using AcmeServerHarness harness = Harness(
+            new CertificateTemplateSpec("AcmeWebServer"),
+            new CertificateTemplateSpec("AcmeClientPqc") { KeyAlgorithm = "ML-DSA:65", MinimumKeySize = 15616, ExtendedKeyUsages = [CertificateTemplateSpec.ClientAuthentication] });
+
+        await MeasureAsync(harness);
+
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.NoDefaultCertificateTemplate));
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.DefaultCertificateTemplateAmbiguous));
+    }
+
+    [Fact]
     public async Task Two_templates_tying_for_Server_Authentication_are_a_Warning_naming_both()
     {
         using AcmeServerHarness harness = Harness(new CertificateTemplateSpec("AcmeWebServer"), new CertificateTemplateSpec("AcmeWebServer2"));
@@ -244,6 +260,22 @@ public sealed class DiscoveryConditionsTests
         await MeasureAsync(harness);
 
         Assert.Equal(stopped.Condition, Assert.Single(harness.AdminEventSink.Of(AdminEvents.PublishedTemplateServableAgain)).Condition);
+    }
+
+    [Fact]
+    public async Task A_template_the_database_already_holds_as_served_is_not_recorded_a_second_time()
+    {
+        // Another node recorded it; this process sees it Servable too. Recording it again would
+        // only be a duplicate key the store recovers from, which the database logs as a failed save.
+        using AcmeServerHarness harness = Harness();
+        await RecordServedAsync(harness, new ServedCertificateTemplate(CertificationAuthorityName, TestOids.For("AcmeWebServer")));
+
+        (await MeasureAsync(harness)).AssertSucceeded();
+
+        Assert.Equal([new ServedCertificateTemplate(CertificationAuthorityName, TestOids.For("AcmeWebServer"))], await ServedAsync(harness));
+        Assert.DoesNotContain(
+            harness.Log.Entries,
+            entry => entry.Category.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) && entry.Level >= LogLevel.Warning);
     }
 
     [Fact]

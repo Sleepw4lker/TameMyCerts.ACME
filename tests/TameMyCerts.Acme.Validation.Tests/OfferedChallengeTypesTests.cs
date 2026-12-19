@@ -92,6 +92,14 @@ public sealed class OfferedChallengeTypesTests
     }
 
     [Fact]
+    public void Refuses_to_be_built_without_the_challenge_types_the_build_implements()
+    {
+        Assert.Equal(
+            "implemented",
+            Assert.Throws<ArgumentNullException>(() => new OfferedChallengeTypes(null!, new StaticOptionsMonitor(new ValidationOptions()), new RecordingLogger<OfferedChallengeTypes>())).ParamName);
+    }
+
+    [Fact]
     public void Reads_the_setting_once_while_it_has_not_changed()
     {
         var logger = new RecordingLogger<OfferedChallengeTypes>();

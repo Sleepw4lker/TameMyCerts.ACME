@@ -61,6 +61,7 @@ public sealed partial class DatabaseSchemaCheck(
     /// </exception>
     public async Task CheckAtStartupAsync(CancellationToken cancellationToken)
     {
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         DatabaseSchemaState? state = await InspectAsync(Log.SchemaNotInspected, cancellationToken).ConfigureAwait(false);
 
         if (state is null)

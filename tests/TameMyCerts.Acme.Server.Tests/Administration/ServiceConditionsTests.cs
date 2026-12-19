@@ -138,6 +138,21 @@ public sealed class ServiceConditionsTests
     }
 
     [Fact]
+    public async Task A_Diagnostic_Log_directory_found_unusable_is_the_reason_written_though_writes_fail_as_well()
+    {
+        // The directory is the cause, a failed write only its consequence.
+        using AcmeServerHarness harness = Harness();
+        Logging(harness).RecordDirectoryProblem("The Diagnostic Log's directory 'D:\\Logs' cannot be written to.");
+        Logging(harness).DiagnosticLog.RecordFailure("Access to the path 'D:\\Logs\\acme-server.log' is denied.");
+
+        await CycleAsync(harness);
+
+        Assert.Equal(
+            "The Diagnostic Log's directory 'D:\\Logs' cannot be written to.",
+            Assert.Single(harness.AdminEventSink.Of(AdminEvents.DiagnosticLogNotWritten)).Field(AdminFieldNames.Reason));
+    }
+
+    [Fact]
     public async Task A_work_unit_failing_three_times_in_a_row_is_written_once_and_cleared_when_it_succeeds()
     {
         FlakyUnit unit = new() { Failure = "Transaction (Process ID 61) was deadlocked." };

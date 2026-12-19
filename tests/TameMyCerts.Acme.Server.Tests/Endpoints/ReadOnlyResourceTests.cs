@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Http;
 using TameMyCerts.Acme.Server.Middleware;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
@@ -180,5 +181,33 @@ public sealed class ReadOnlyResourceTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(response.Content.Headers.Allow);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_HEAD_hands_the_response_back_to_the_middleware_above_with_its_own_body_stream_whether_or_not_the_handler_throws(bool throws)
+    {
+        // The middleware above the HEAD handling, the protocol trace among them, write to and
+        // restore the body stream they handed down; only what the handler wrote is dropped.
+        using MemoryStream original = new();
+        DefaultHttpContext context = new();
+        context.Request.Method = HttpMethods.Head;
+        context.Response.Body = original;
+        HeadResponseMiddleware middleware = new(async handled =>
+        {
+            await handled.Response.WriteAsync("dropped", TestContext.Current.CancellationToken);
+
+            if (throws)
+            {
+                throw new InvalidOperationException("The handler failed.");
+            }
+        });
+
+        Exception? thrown = await Record.ExceptionAsync(() => middleware.InvokeAsync(context));
+
+        Assert.Equal(throws, thrown is InvalidOperationException);
+        Assert.Same(original, context.Response.Body);
+        Assert.Equal(0, original.Length);
     }
 }

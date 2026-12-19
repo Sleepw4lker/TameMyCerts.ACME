@@ -1,10 +1,12 @@
 using System.Net;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TameMyCerts.Acme.Domain.Auditing;
 using TameMyCerts.Acme.Domain.Issuance;
 using TameMyCerts.Acme.Domain.Orders;
 using TameMyCerts.Acme.Persistence.Stores;
+using TameMyCerts.Acme.Server.Tests.Fakes;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
 namespace TameMyCerts.Acme.Server.Tests.Endpoints;
@@ -268,6 +270,13 @@ public sealed class CertificationAuthoritySelectionTests
         Assert.Equal(firstName, orphaned.Field(AuditFieldNames.CertificationAuthority));
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(csr)), orphaned.Field(AuditFieldNames.CsrHash));
         Assert.Empty(harness.AuditSink.Of(AuditEvents.CertificationAuthorityUnreachable));
+        LogCaptureEntry logged = Assert.Single(
+            harness.Log.Entries,
+            entry => entry.Message.Contains("failed in a way that may have left the request there", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Error, logged.Level);
+        Assert.Contains($"to Certification Authority {firstName} failed", logged.Message, StringComparison.Ordinal);
+        Assert.Contains($"CSR hash {Convert.ToHexStringLower(SHA256.HashData(csr))}.", logged.Message, StringComparison.Ordinal);
+        Assert.Contains("The remote procedure call failed. 0x800706BE", logged.Exception, StringComparison.Ordinal);
     }
 
     [Fact]

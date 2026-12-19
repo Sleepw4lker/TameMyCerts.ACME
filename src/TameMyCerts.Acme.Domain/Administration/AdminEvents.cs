@@ -838,9 +838,9 @@ public static class AdminEvents
     // Certificates and clients.
 
     /// <summary>
-    /// Event 6600: an Account has failed its Authorization for the same Identifier
-    /// <see cref="ClientFailureMonitor.FailuresInARow"/> times in a row, the last time on a Challenge
-    /// the Validation Target answered or could not be reached for.
+    /// Event 6600: an Account has failed its Authorization for the same Identifier as many times in a
+    /// row as the <see cref="ClientFailureMonitor"/>'s threshold, once by default, the last time on a
+    /// Challenge the Validation Target answered or could not be reached for.
     /// </summary>
     public static readonly AdminEventDefinition ValidationFailing = new(
         // Stryker disable once Arithmetic: minus zero is plus zero
@@ -864,7 +864,8 @@ public static class AdminEvents
 
     /// <summary>
     /// Event 6602: a Certification Authority has denied the requests of an Account for the same
-    /// Certificate Template <see cref="ClientFailureMonitor.FailuresInARow"/> times in a row.
+    /// Certificate Template as many times in a row as the <see cref="ClientFailureMonitor"/>'s
+    /// threshold, once by default.
     /// </summary>
     public static readonly AdminEventDefinition CertificationAuthorityDenying = new(
         CertificatesAndClientsArea + 2,
@@ -887,7 +888,7 @@ public static class AdminEvents
         [AdminFieldNames.AccountId, AdminFieldNames.Identifier, AdminFieldNames.CertificateTemplate, AdminFieldNames.Resolution]);
 
     /// <summary>
-    /// Event 6604: an Account has more failures in a row than
+    /// Event 6604: an Account has more conditions of failures in a row than
     /// <see cref="ClientFailureMonitor.MaximumOpenConditionsPerAccount"/>, the most written for one
     /// Account singly, and this one event counts them all.
     /// </summary>

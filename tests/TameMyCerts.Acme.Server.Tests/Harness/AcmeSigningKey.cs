@@ -11,10 +11,10 @@ namespace TameMyCerts.Acme.Server.Tests.Harness;
 /// </summary>
 public sealed class AcmeSigningKey : IDisposable
 {
-    private readonly AsymmetricAlgorithm _key;
+    private readonly IDisposable _key;
     private readonly HashAlgorithmName _hash;
 
-    private AcmeSigningKey(AsymmetricAlgorithm key, HashAlgorithmName hash, string algorithm, string jwk, string canonicalJwk)
+    private AcmeSigningKey(IDisposable key, HashAlgorithmName hash, string algorithm, string jwk, string canonicalJwk)
     {
         _key = key;
         _hash = hash;
@@ -59,12 +59,36 @@ public sealed class AcmeSigningKey : IDisposable
             $$"""{"e":"{{e}}","kty":"RSA","n":"{{n}}"}""");
     }
 
+    /// <summary>A fresh ML-DSA key of the parameter set the <c>alg</c> name states, embedded as an <c>AKP</c> JWK (RFC 9964).</summary>
+    public static AcmeSigningKey MlDsa(string algorithm) => FromMlDsa(
+        System.Security.Cryptography.MLDsa.GenerateKey(algorithm switch
+        {
+            "ML-DSA-44" => MLDsaAlgorithm.MLDsa44,
+            "ML-DSA-65" => MLDsaAlgorithm.MLDsa65,
+            _ => MLDsaAlgorithm.MLDsa87,
+        }));
+
+    /// <summary>Signs with an ML-DSA key the test already holds: the way a certificate's own key signs a revocation.</summary>
+    public static AcmeSigningKey FromMlDsa(MLDsa key)
+    {
+        string algorithm = key.Algorithm.Name;
+        string pub = Base64Url.EncodeToString(key.ExportMLDsaPublicKey());
+
+        return new AcmeSigningKey(
+            key,
+            default,
+            algorithm,
+            $$"""{"kty":"AKP","alg":"{{algorithm}}","pub":"{{pub}}"}""",
+            $$"""{"alg":"{{algorithm}}","kty":"AKP","pub":"{{pub}}"}""");
+    }
+
     public static AcmeSigningKey For(string algorithm) => algorithm switch
     {
         "RS256" => Rs256(),
         "ES256" => Es256(),
         "ES384" => Es384(),
         "ES512" => Es512(),
+        "ML-DSA-44" or "ML-DSA-65" or "ML-DSA-87" => MlDsa(algorithm),
         _ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Not an algorithm a test client signs with."),
     };
 
@@ -72,6 +96,7 @@ public sealed class AcmeSigningKey : IDisposable
     {
         RSA rsa => rsa.SignData(signingInput, _hash, RSASignaturePadding.Pkcs1),
         ECDsa ecdsa => ecdsa.SignData(signingInput, _hash, DSASignatureFormat.IeeeP1363FixedFieldConcatenation),
+        MLDsa mlDsa => mlDsa.SignData(signingInput),
         _ => throw new InvalidOperationException("Unexpected key type."),
     };
 

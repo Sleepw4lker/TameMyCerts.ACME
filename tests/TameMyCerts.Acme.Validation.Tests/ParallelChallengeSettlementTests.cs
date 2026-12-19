@@ -141,7 +141,7 @@ public sealed class ParallelChallengeSettlementTests : IDisposable
             _correlation,
             new ValidationEgressMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), _clock, NullLogger<ValidationEgressMonitor>.Instance),
             new UnhandledExceptionReporter(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock)),
-            new ClientFailureMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock)),
+            new ClientFailureMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), () => 3),
             new DatabaseBusyMonitor(new AdminConditionTrackers(new AdminEventFloodControl(_admin, _clock, NullLogger<AdminEventFloodControl>.Instance), _clock), _correlation, DatabaseFailure.BusyReason),
             NullLogger<ValidationPool>.Instance);
     }

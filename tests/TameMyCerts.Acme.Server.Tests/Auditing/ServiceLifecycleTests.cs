@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using TameMyCerts.Acme.Domain.Auditing;
 using TameMyCerts.Acme.Server.Auditing;
 using TameMyCerts.Acme.Server.Tests.Harness;
@@ -171,6 +172,21 @@ public sealed class ServiceLifecycleTests
             "RateLimiting:DuplicateCertificate=10/7.00:00:00; " +
             "Revocation:Enabled=false; DiagnosticLog:Directory=(default)",
             summary);
+    }
+
+    [Fact]
+    public void Start_states_the_Terms_of_Service_in_effect_in_the_Diagnostic_Log()
+    {
+        using AcmeServerHarness harness = Harness()
+            .WithSetting("Acme:TermsOfServiceUrl", "https://pki.contoso.com/acme-terms")
+            .WithSetting("Logging:LogLevel:" + typeof(ServiceLifecycleAuditor).FullName, "Information");
+        using HttpClient client = harness.CreateClient();
+
+        Assert.Contains(
+            harness.Log.Entries,
+            entry => entry.Category == typeof(ServiceLifecycleAuditor).FullName &&
+                entry.Level == LogLevel.Information &&
+                entry.Message == "Acme:TermsOfServiceUrl is in effect: https://pki.contoso.com/acme-terms.");
     }
 
     [Fact]

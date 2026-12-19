@@ -1,26 +1,44 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using TameMyCerts.Acme.Domain.Administration;
+using TameMyCerts.Acme.Domain.Auditing;
 using TameMyCerts.Acme.Domain.Issuance;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
 namespace TameMyCerts.Acme.Server.Tests.Endpoints;
 
 /// <summary>
-/// A client that keeps failing reaches the Admin channel through the ACME protocol itself: three
-/// terminal Authorization failures, or three denials by the Certification Authority, in a row, with
-/// the address the Account's last request came from; cleared by the next success (ADR 0009).
+/// A client that keeps failing reaches the Admin channel through the ACME protocol itself: as many
+/// terminal Authorization failures, or denials by the Certification Authority, in a row as
+/// <c>Acme:AdminEvents:ClientFailuresInARow</c> says, with the address the Account's last request
+/// came from; cleared by the next success (ADR 0009, ADR 0125). The tests of a row set it to three.
 /// </summary>
 public sealed class ClientFailureAdminEventTests
 {
     private const string CertificationAuthority = "CONTOSO-ISSUING-CA";
     private const string CertificateTemplate = "AcmeWebServer";
     private const string DnsName = "www.example.test";
+    private const string Threshold = "Acme:AdminEvents:ClientFailuresInARow";
+    private const int FailuresInARow = 3;
 
     private static AcmeServerHarness Harness() =>
+        DefaultHarness().WithSetting(Threshold, FailuresInARow.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>The harness at the shipped threshold, the first failure.</summary>
+    private static AcmeServerHarness DefaultHarness() =>
         new AcmeServerHarness()
             .WithCertificationAuthority(CertificationAuthority, new CertificateTemplateSpec(CertificateTemplate))
             .WithList("Acme:Validation:RetryDelays");
+
+    /// <summary>Places an Order for the name, has the Certification Authority deny its finalize, and returns the answer.</summary>
+    private static async Task<AcmeResponse> DenyAsync(AcmeServerHarness harness, AcmeTestClient client, ECDsa key, int requestId)
+    {
+        AcmeResponse order = await client.MakeReadyAsync(harness, TestContext.Current.CancellationToken, ("dns", DnsName));
+        harness.CertificationAuthorityClient.NextResult = CertificateSubmissionResult.Denied(requestId, "Denied by Policy Module", lastStatus: 0);
+
+        return await client.FinalizeAsync(order, CertificateSigningRequests.WithoutSubject(key, DnsName), TestContext.Current.CancellationToken);
+    }
 
     /// <summary>Places an Order for the name, answers its http-01 Challenge without publishing anything, and lets it fail.</summary>
     private static async Task FailAsync(AcmeServerHarness harness, AcmeTestClient client, string dnsName)
@@ -85,7 +103,7 @@ public sealed class ClientFailureAdminEventTests
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             await FailAsync(harness, client, DnsName);
         }
@@ -107,7 +125,7 @@ public sealed class ClientFailureAdminEventTests
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             await FailAsync(harness, client, DnsName);
         }
@@ -130,7 +148,7 @@ public sealed class ClientFailureAdminEventTests
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             await FailAsync(harness, client, "loopback.example.test");
         }
@@ -148,7 +166,7 @@ public sealed class ClientFailureAdminEventTests
         using ECDsa key = CertificateSigningRequests.NewKey();
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             AcmeResponse order = await client.MakeReadyAsync(harness, TestContext.Current.CancellationToken, ("dns", DnsName));
             harness.CertificationAuthorityClient.NextResult = CertificateSubmissionResult.Denied(4712 + attempt, "Denied by Policy Module", lastStatus: 0);
@@ -182,7 +200,7 @@ public sealed class ClientFailureAdminEventTests
         using ECDsa key = CertificateSigningRequests.NewKey();
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < FailuresInARow; attempt++)
         {
             AcmeResponse order = await client.MakeReadyAsync(harness, TestContext.Current.CancellationToken, ("dns", DnsName));
             harness.CertificationAuthorityClient.NextResult = CertificateSubmissionResult.Denied(4712 + attempt, "Denied by Policy Module", lastStatus);
@@ -191,5 +209,130 @@ public sealed class ClientFailureAdminEventTests
         }
 
         Assert.Empty(harness.AdminEventSink.Of(AdminEvents.CertificationAuthorityDenying));
+    }
+
+    [Fact]
+    public async Task At_the_shipped_threshold_the_first_failed_Authorization_is_a_condition()
+    {
+        using AcmeServerHarness harness = DefaultHarness();
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        await FailAsync(harness, client, DnsName);
+
+        AdminEvent failing = Assert.Single(harness.AdminEventSink.Of(AdminEvents.ValidationFailing));
+        Assert.Equal("dns:www.example.test", failing.Field(AdminFieldNames.Identifier));
+        Assert.Equal("1", failing.Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public async Task At_the_shipped_threshold_the_first_refused_Validation_Target_is_a_condition()
+    {
+        using AcmeServerHarness harness = DefaultHarness();
+        harness.AddressResolver.Addresses["loopback.example.test"] = [IPAddress.Loopback];
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        await FailAsync(harness, client, "loopback.example.test");
+
+        AdminEvent refused = Assert.Single(harness.AdminEventSink.Of(AdminEvents.ValidationTargetRefused));
+        Assert.Equal("1", refused.Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public async Task At_the_shipped_threshold_the_first_denial_is_a_condition()
+    {
+        using AcmeServerHarness harness = DefaultHarness();
+        using AcmeTestClient client = new(harness);
+        using ECDsa key = CertificateSigningRequests.NewKey();
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        await DenyAsync(harness, client, key, 4712);
+
+        AdminEvent denying = Assert.Single(harness.AdminEventSink.Of(AdminEvents.CertificationAuthorityDenying));
+        Assert.Equal(CertificateTemplate, denying.Field(AdminFieldNames.CertificateTemplate));
+        Assert.Equal("1", denying.Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public async Task Three_denials_in_a_row_are_a_condition_at_the_third_and_not_before()
+    {
+        using AcmeServerHarness harness = Harness();
+        using AcmeTestClient client = new(harness);
+        using ECDsa key = CertificateSigningRequests.NewKey();
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        await DenyAsync(harness, client, key, 4712);
+        await DenyAsync(harness, client, key, 4713);
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.CertificationAuthorityDenying));
+
+        await DenyAsync(harness, client, key, 4714);
+
+        Assert.Equal("3", Assert.Single(harness.AdminEventSink.Of(AdminEvents.CertificationAuthorityDenying)).Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public async Task A_lower_threshold_loaded_between_failures_applies_at_the_next_failure_and_raises_nothing_before_it()
+    {
+        using AcmeServerHarness harness = Harness();
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+        await FailAsync(harness, client, DnsName);
+        await FailAsync(harness, client, DnsName);
+
+        harness.ReloadConfiguration(Threshold, "1");
+        await harness.RunBackgroundCycleAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.ValidationFailing));
+
+        await FailAsync(harness, client, DnsName);
+
+        Assert.Equal("3", Assert.Single(harness.AdminEventSink.Of(AdminEvents.ValidationFailing)).Field(AdminFieldNames.ConsecutiveFailures));
+    }
+
+    [Fact]
+    public async Task A_higher_threshold_loaded_after_a_condition_was_raised_leaves_it_raised_until_the_next_success()
+    {
+        using AcmeServerHarness harness = DefaultHarness();
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+        await FailAsync(harness, client, DnsName);
+
+        harness.ReloadConfiguration(Threshold, "10");
+        await FailAsync(harness, client, DnsName);
+
+        Assert.Single(harness.AdminEventSink.Of(AdminEvents.ValidationFailing));
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.ClientFailureCleared));
+
+        await client.MakeReadyAsync(harness, TestContext.Current.CancellationToken, ("dns", DnsName));
+
+        Assert.Equal("Succeeded", Assert.Single(harness.AdminEventSink.Of(AdminEvents.ClientFailureCleared)).Field(AdminFieldNames.Resolution));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("11")]
+    public async Task A_threshold_outside_one_to_ten_is_refused_on_a_reload_and_the_previous_one_stays_in_force(string value)
+    {
+        // The previous threshold is three, so that the failures tell it from either value refused:
+        // a 0 in force would raise at the first failure, an 11 not at the third.
+        using AcmeServerHarness harness = Harness();
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+
+        harness.ReloadConfiguration(Threshold, value);
+
+        AuditEvent rejected = harness.AuditSink.One(AuditEvents.ConfigurationReloadRejected);
+        Assert.Equal("Acme:AdminEvents", rejected.Field(AuditFieldNames.Section));
+        Assert.StartsWith($"Acme:AdminEvents:ClientFailuresInARow ({value}) must be between 1 and 10", rejected.Field(AuditFieldNames.Failures), StringComparison.Ordinal);
+
+        await FailAsync(harness, client, DnsName);
+        await FailAsync(harness, client, DnsName);
+
+        Assert.Empty(harness.AdminEventSink.Of(AdminEvents.ValidationFailing));
+
+        await FailAsync(harness, client, DnsName);
+
+        Assert.Equal("3", Assert.Single(harness.AdminEventSink.Of(AdminEvents.ValidationFailing)).Field(AdminFieldNames.ConsecutiveFailures));
     }
 }

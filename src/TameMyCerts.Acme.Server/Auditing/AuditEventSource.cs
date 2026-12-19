@@ -1590,10 +1590,10 @@ public sealed class AuditEventSource : EventSource
         string ExceptionType, int Occurrences) =>
         WriteEvent(6591, CorrelationId, SampleIds, Since, Condition, ExceptionType, Occurrences);
 
-    /// <summary>Admin Event 6600: an Account failed its Authorization for the same Identifier three times in a row.</summary>
+    /// <summary>Admin Event 6600: an Account failed its Authorization for the same Identifier as often in a row as the threshold.</summary>
     [Event(6600, Version = 1, Level = EventLevel.Warning, Channel = EventChannel.Admin,
         Keywords = Keywords.CertificatesAndClients, Task = Tasks.CertificatesAndClients,
-        Message = "Account {4} has failed to prove control of {7} {9} times in a row since {2}, the last time over {8}: {11} ({10}). " +
+        Message = "Account {4} has failed to prove control of {7} since {2}, {9} failure(s) in a row, the last time over {8}: {11} ({10}). " +
             "The ACME client behind it is not getting its certificate. Find its host by the Account key thumbprint {5} and the " +
             "address of its last request, {6}, and fix the client, or the name's DNS records, web server or firewall; the condition " +
             "clears with its next success. See the User Guide, chapter \"Admin Events\", section \"Clients that keep failing\". Correlation {0}.")]
@@ -1605,7 +1605,7 @@ public sealed class AuditEventSource : EventSource
     /// <summary>Admin Event 6601: as 6600, the last time because the address policy refused the Validation Target.</summary>
     [Event(6601, Version = 1, Level = EventLevel.Warning, Channel = EventChannel.Admin,
         Keywords = Keywords.CertificatesAndClients, Task = Tasks.CertificatesAndClients,
-        Message = "Account {4} has failed to prove control of {7} {9} times in a row since {2}, the last time over {8} because this " +
+        Message = "Account {4} has failed to prove control of {7} since {2}, {9} failure(s) in a row, the last time over {8} because this " +
             "ACME Server's address policy does not let Validation reach where the name leads: {11} Correct the name's DNS " +
             "records, or the Acme:Validation address lists if this ACME Server should validate against that address. The Account " +
             "key thumbprint is {5}, and its last request came from {6}; the condition clears with its next success. See the User Guide, chapter \"Admin Events\", section \"Clients that keep failing\". Correlation {0}.")]
@@ -1614,11 +1614,11 @@ public sealed class AuditEventSource : EventSource
         string AccountId, string AccountThumbprint, string SourceAddress, string Identifier, string ChallengeType, int ConsecutiveFailures, string ErrorType, string ErrorDetail) =>
         WriteEvent(6601, CorrelationId, SampleIds, Since, Condition, AccountId, AccountThumbprint, SourceAddress, Identifier, ChallengeType, ConsecutiveFailures, ErrorType, ErrorDetail);
 
-    /// <summary>Admin Event 6602: a Certification Authority denied an Account for the same Certificate Template three times in a row.</summary>
+    /// <summary>Admin Event 6602: a Certification Authority denied an Account for the same Certificate Template as often in a row as the threshold.</summary>
     [Event(6602, Version = 1, Level = EventLevel.Warning, Channel = EventChannel.Admin,
         Keywords = Keywords.CertificatesAndClients, Task = Tasks.CertificatesAndClients,
-        Message = "Certification Authority {7} has denied the requests of Account {4} for Certificate Template {8} {9} times in a row " +
-            "since {2}; the last time it said: {10} The ACME client behind it is not getting its certificate. Read the reason in the " +
+        Message = "Certification Authority {7} has denied the requests of Account {4} for Certificate Template {8} since {2}, " +
+            "{9} denial(s) in a row; the last time it said: {10} The ACME client behind it is not getting its certificate. Read the reason in the " +
             "Certification Authority's Failed Requests and in its policy module, then fix the request or the template. The Account " +
             "key thumbprint is {5}, and its last request came from {6}; the condition clears with the next certificate issued to " +
             "the Account from that template. See the User Guide, chapter \"Admin Events\", section \"Clients that keep failing\". Correlation {0}.")]
@@ -1641,8 +1641,8 @@ public sealed class AuditEventSource : EventSource
     /// <summary>Admin Event 6604: an Account has more conditions of 6600 to 6602 than are written singly.</summary>
     [Event(6604, Version = 1, Level = EventLevel.Warning, Channel = EventChannel.Admin,
         Keywords = Keywords.CertificatesAndClients, Task = Tasks.CertificatesAndClients,
-        Message = "Account {4} has failures for {7} Identifiers and Certificate Templates, each three or more times in a row, the first " +
-            "since {2}. Ten of them are written singly; this event stands for all of them. One Account failing for many names is " +
+        Message = "Account {4} has failures for {7} Identifiers and Certificate Templates, each in a row often enough to be a condition, " +
+            "the first since {2}. Ten of them are written singly; this event stands for all of them. One Account failing for many names is " +
             "usually one ACME client misconfigured, or one whose host was retired: find it by the Account key thumbprint {5} and the " +
             "address of its last request, {6}, and fix or retire it. See the User Guide, chapter \"Admin Events\", section \"Clients that keep failing\". Correlation {0}.")]
     public void AccountFailuresPersist(

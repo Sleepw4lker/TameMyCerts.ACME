@@ -102,14 +102,7 @@ Copyright (c) Microsoft Corporation:
     Microsoft.Data.SqlClient
     Microsoft.Data.SqlClient.Extensions.Abstractions
     Microsoft.Data.SqlClient.Internal.Logging
-    Microsoft.IdentityModel.Abstractions
-    Microsoft.IdentityModel.JsonWebTokens
-    Microsoft.IdentityModel.Logging
-    Microsoft.IdentityModel.Protocols
-    Microsoft.IdentityModel.Protocols.OpenIdConnect
-    Microsoft.IdentityModel.Tokens
     Microsoft.SqlServer.Server
-    System.IdentityModel.Tokens.Jwt
 
 Several of these packages, the ones from the .NET runtime and its extensions
 libraries, carry a THIRD-PARTY-NOTICES.TXT for third-party code that is part of
@@ -136,12 +129,12 @@ Microsoft.Data.SqlClient.SNI.dll
 --------------------------------------------------------------------------------
 Copyright (c) Microsoft Corporation
 Delivered by the NuGet package Microsoft.Data.SqlClient.SNI.runtime, version
-7.1.2, which the SQL Server provider of Entity Framework Core needs. The ACME
+8.0.0, which the SQL Server provider of Entity Framework Core needs. The ACME
 Server connects to SQL Server through it.
 
 This library remains under the Microsoft Software License Terms that ship with
 it, not under the Apache License 2.0; the terms are in
-ThirdPartyLicences\Microsoft.Data.SqlClient.SNI.runtime-7.1.2.txt. The library
+ThirdPartyLicences\Microsoft.Data.SqlClient.SNI.runtime-8.0.0.txt. The library
 is Distributable Code under those terms. Whoever receives it as part of this
 product receives it under terms that protect it at least as much as they do,
 which are those terms, and may not remove Microsoft's notices from it or use

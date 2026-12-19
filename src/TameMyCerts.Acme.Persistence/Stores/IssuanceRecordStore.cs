@@ -175,6 +175,7 @@ public sealed class IssuanceRecordStore(AcmeDbContext database, DbContextOptions
                 record.RenewalWindowOpensAtUtc,
                 record.RevocationReason,
                 record.RenewalNotice,
+                // Stryker disable once Linq: First and FirstOrDefault translate to the same scalar subquery, which reads null when no row matches, on SQLite and on SQL Server alike; the order it takes is asserted by A_renewal_candidate_names_the_latest_unrevoked_certificate_issued_after_it_for_its_Identifier_set
                 database.IssuanceRecords
                     .Where(later => later.IdentifierSetHash == record.IdentifierSetHash
                         && later.IssuedAtUtc > record.IssuedAtUtc

@@ -145,6 +145,17 @@ public sealed class AcmeRateLimiterTests
     }
 
     [Fact]
+    public void Asking_about_failed_Validations_without_Identifiers_is_refused_by_name()
+    {
+        RateLimitingOptions options = new() { FailedValidation = new() { PermitLimit = 1, Window = s_hour } };
+        using FailedValidationRateLimiter limiter = new(new ReloadableOptions(options), _clock, NullLogger<FailedValidationRateLimiter>.Instance);
+
+        ArgumentNullException refusal = Assert.Throws<ArgumentNullException>(() => limiter.RefusedAmong("account", null!, out _));
+
+        Assert.Equal("identifiers", refusal.ParamName);
+    }
+
+    [Fact]
     public async Task A_reload_reaches_the_open_window_with_the_new_limit_and_length_and_resets_nothing()
     {
         ReloadableOptions options = new(new RateLimitingOptions { Nonce = new() { PermitLimit = 1, Window = s_hour } });

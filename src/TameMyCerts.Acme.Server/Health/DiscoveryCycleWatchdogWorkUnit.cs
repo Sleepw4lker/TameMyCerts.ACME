@@ -55,6 +55,7 @@ public sealed class DiscoveryCycleWatchdogWorkUnit(
         // A last round later than now means the clock was set back, by a snapshot restore or by
         // hand: the wait restarts where the set-back was noticed, so that a stall right after it
         // is raised a full threshold later rather than once the clock has caught up.
+        // Stryker disable once Equality: a last round equal to now is set to now, which it already is
         if (_lastRound is not DateTimeOffset lastRound || lastRound > now)
         {
             lastRound = now;

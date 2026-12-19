@@ -63,6 +63,7 @@ internal static partial class CertificationAuthorityViewBuilder
         Dictionary<string, int> holders = new(StringComparer.Ordinal);
         Dictionary<string, HashSet<string>> supersession = new(StringComparer.OrdinalIgnoreCase);
 
+        // Stryker disable once Equality: a template with no OID is never carried, and no template's Superseded Templates hold an empty OID, so counting it adds no template to a supersession group
         foreach (string oid in oids.Values.Where(oid => oid.Length > 0))
         {
             holders[oid] = holders.GetValueOrDefault(oid) + 1;

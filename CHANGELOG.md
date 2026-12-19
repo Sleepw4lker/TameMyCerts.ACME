@@ -6,6 +6,71 @@ Every user-visible change to the TameMyCerts ACME Server, newest first. The form
 Keep a Changelog 1.1.0 (https://keepachangelog.com/en/1.1.0/), and versions follow Semantic Versioning
 (https://semver.org/). The notes of each release are its section below, taken as written.
 
+## [1.1.0] - 2026-12-19
+
+### Added
+
+- ML-DSA Account keys and request signatures (RFC 9964): the ACME Server accepts the `AKP` key type
+  with the algorithms ML-DSA-44, ML-DSA-65 and ML-DSA-87, on a host that can verify ML-DSA (Windows
+  Server 2025 at current patch level). A client that signs with ML-DSA, such as lego from version
+  5.7.0, can register an Account with an ML-DSA key, and an existing Account can move to one by key
+  rollover, and back to an RSA or EC key. A key signs only with the parameter set its JWK states. A
+  certificate for an ML-DSA key can now also be revoked by a request signed with that key. The
+  algorithms a `badSignatureAlgorithm` problem lists follow the four of 1.0 in the same order, so a
+  client that reads the list finds them where they were; on a host that cannot verify ML-DSA, nothing
+  changes. In a farm, patch every node first: an Account with an ML-DSA key, registered with one or
+  moved to one by key rollover on a node that verifies ML-DSA, is refused on a node that cannot, and
+  cannot move back to an RSA or EC key there, since the key rollover request is signed with the ML-DSA
+  key.
+- The setting `Acme:AdminEvents:ClientFailuresInARow` says how many terminal failures in a row of the
+  same Account and Identifier, or of the same Account and Certificate Template, raise Admin Event 6600
+  `ValidationFailing`, 6601 `ValidationTargetRefused` or 6602 `CertificationAuthorityDenying`. It
+  takes a value from 1 to 10 and is read live: a change applies to each pair at its next failure, a
+  lower value raises nothing until then, and a higher one clears no condition already raised.
+
+### Changed
+
+- The request body limit in the shipped `web.config` is 128 KiB instead of 64 KiB. ML-DSA-87 keys and
+  signatures are several kilobytes each, and the largest requests the protocol can produce with them,
+  a revocation signed with the certificate's own key or a finalize, both naming a hundred of the
+  longest DNS names, come to about 71 KB and 65.5 KB. The installer replaces `web.config` on upgrade,
+  so the new limit takes effect without any action.
+- A client that keeps failing is now an Admin Event at its first terminal failure, not its third.
+  Each failure in a row is a run of the client, so with a daily job the Admin channel stayed quiet
+  for three days while the audit channel already recorded the failure. To keep the old behaviour, set
+  `Acme:AdminEvents:ClientFailuresInARow` to `3`. The messages of 6600 to 6602 and 6604 no longer
+  state a fixed number of failures.
+- The SQL Server client library moves from Microsoft.Data.SqlClient 7.1.2 to 8.0.0, as the 7.1 line
+  loses support on 2027-02-26. The Microsoft.IdentityModel packages and
+  System.IdentityModel.Tokens.Jwt, which 7.1.2 brought with it and the ACME Server never used, are no
+  longer installed, and the Software Bill of Materials no longer lists them. The terms of the native
+  library Microsoft.Data.SqlClient.SNI.dll are unchanged. Two behaviours of the new client can show:
+  the time a request waits for a free connection of the pool now counts against the connection
+  string's `Connect Timeout`, so under load an open can time out sooner than before and is answered
+  `503` with `Retry-After`; and a connection over TCP to a name with several addresses, such as an
+  Availability Group listener that spans subnets, now tries them all at once (`MultiSubnetFailover`).
+
+### Fixed
+
+- A read or single conditional write chosen as a deadlock victim, which the ACME Server runs once
+  more and which then succeeds, no longer leaves an Error line from
+  `Microsoft.EntityFrameworkCore.Database.Command` in the Diagnostic Log. The failed statement's line
+  is now written at Information, beside the SQL statements that category writes there. A deadlock
+  that is not run again, a second deadlock and every other failed statement are still written at
+  Error.
+- The User Guide no longer says that a Certificate Template's `cn` cannot be changed. The Certificate
+  Templates console's *Change Names* changes it by deleting the template and recreating it under the
+  new name with the same object identifier. The ACME Server still recognises the template, but its
+  Profile is renamed, clients configured with the old name fail until they are switched over, and
+  the Certification Authority issues from it only once it is published again under the new name.
+
+### Security
+
+- The protocol trace (`TameMyCerts.Acme.ProtocolTrace` at `Debug`) no longer writes contact addresses
+  to the Diagnostic Log when the request payload also carries a nested JWS, as a newAccount request
+  with an external account binding does for every client configured with EAB credentials. The
+  contact is now shown by its number of entries only, as it already was in any other payload.
+
 ## [1.0.1] - 2026-12-16
 
 ### Changed

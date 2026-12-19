@@ -84,8 +84,8 @@ public sealed class ConfigurationReloadJudgeTests : IDisposable
         IConfigurationSection section = new ConfigurationBuilder().Build().GetSection(HealthOptions.SectionName);
         IValidateOptions<HealthOptions>[] validators = [new HealthOptionsValidator()];
 
-        Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(null!, validators, _judge));
-        Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(section, null!, _judge));
-        Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(section, validators, null!));
+        Assert.Equal("section", Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(null!, validators, _judge)).ParamName);
+        Assert.Equal("validators", Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(section, null!, _judge)).ParamName);
+        Assert.Equal("judge", Assert.Throws<ArgumentNullException>(() => new ConfigurationReloadGate<HealthOptions>(section, validators, null!)).ParamName);
     }
 }

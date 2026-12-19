@@ -241,7 +241,7 @@ public sealed class KeyRolloverRefusalTests
     };
 
     private static string AlgDoesNotFit(string algorithm) =>
-        $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' does not match the key; use 'ES256'.","status":400,"algorithms":["RS256","ES256","ES384","ES512"]}""";
+        $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' does not match the key; use 'ES256'.","status":400,"algorithms":["RS256","ES256","ES384","ES512","ML-DSA-44","ML-DSA-65","ML-DSA-87"]}""";
 
     private static string Malformed(string detail) =>
         $$"""{"type":"urn:ietf:params:acme:error:malformed","detail":"{{detail}}","status":400}""";

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using TameMyCerts.Acme.Tests;
 
@@ -33,6 +34,20 @@ public sealed class TestDatabase : IDisposable
         DbContextOptionsBuilder<AcmeDbContext> builder = new();
         Configure(builder);
         builder.AddInterceptors(interceptor);
+
+        return new AcmeDbContext(builder.Options);
+    }
+
+    /// <summary>
+    /// A fresh context on this database that writes its log to <paramref name="log"/> and sends its
+    /// statements through the interceptors. A logger factory of its own gives the context an
+    /// internal service provider of its own, so none is cached for it.
+    /// </summary>
+    public AcmeDbContext NewContext(ILoggerFactory log, params IInterceptor[] interceptors)
+    {
+        DbContextOptionsBuilder<AcmeDbContext> builder = new();
+        Configure(builder);
+        builder.UseLoggerFactory(log).EnableServiceProviderCaching(false).AddInterceptors(interceptors);
 
         return new AcmeDbContext(builder.Options);
     }

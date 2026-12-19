@@ -106,6 +106,7 @@ public sealed class AdminConditionTrackers
             throw new ArgumentException($"The raising events of one tracker are cleared by one event; these are cleared by {string.Join(", ", clearing)}.", nameof(raising));
         }
 
+        // Stryker disable once Linq: the set holds exactly one id here, so Single and SingleOrDefault take the same
         int id = clearing.Single();
         AdminConditionTracker tracker = new(this, policy, keys, AdminEvents.All.Single(definition => definition.Id == id), [.. raising]);
 

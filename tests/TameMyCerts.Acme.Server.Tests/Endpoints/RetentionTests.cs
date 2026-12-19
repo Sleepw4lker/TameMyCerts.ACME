@@ -343,6 +343,27 @@ public sealed class RetentionTests
             Assert.Single(SweptLines(harness).Skip(before)));
     }
 
+    [Fact]
+    public async Task A_sweep_that_deleted_only_a_Dormant_Account_writes_its_line_too()
+    {
+        // The day before the Account comes due, its nonces have long outlived their purpose and
+        // go; the day after, the Account is all there is left to delete.
+        var dormancy = TimeSpan.FromDays(730);
+        using AcmeServerHarness harness = Harness().WithSetting("Logging:LogLevel:Default", "Debug");
+        using AcmeTestClient client = new(harness);
+        await client.RegisterAsync(TestContext.Current.CancellationToken);
+        harness.Clock.Advance(dormancy - TimeSpan.FromDays(1));
+        await harness.RunBackgroundCycleAsync(TestContext.Current.CancellationToken);
+        int before = SweptLines(harness).Length;
+
+        harness.Clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromSeconds(1));
+        await harness.RunBackgroundCycleAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            "Retention swept 0 nonces, 0 Orders, 0 Authorizations, 0 Issuance Records and 1 Dormant Accounts that had outlived their purpose.",
+            Assert.Single(SweptLines(harness).Skip(before)));
+    }
+
     private static string[] SweptLines(AcmeServerHarness harness) =>
         [.. harness.Log.Entries
             .Where(entry => entry.Category == typeof(RetentionSweepWorkUnit).FullName)

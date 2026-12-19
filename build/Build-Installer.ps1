@@ -108,7 +108,7 @@ if ($Phase -ne 'Package') {
         @{ Element = $requestFiltering; Attribute = 'removeServerHeader'; Value = 'true' }
         # A Profile whose name holds a plus sign is refused with 404.11 without it (#1319).
         @{ Element = $requestFiltering; Attribute = 'allowDoubleEscaping'; Value = 'true' }
-        @{ Element = $requestLimits; Attribute = 'maxAllowedContentLength'; Value = '65536' }
+        @{ Element = $requestLimits; Attribute = 'maxAllowedContentLength'; Value = '131072' }
         @{ Element = $requestLimits; Attribute = 'maxUrl'; Value = '1024' }
         @{ Element = $requestLimits; Attribute = 'maxQueryString'; Value = '256' }
     )
@@ -148,7 +148,7 @@ if ($Phase -ne 'Package') {
         'ThirdPartyLicences/MIT.txt',
         'ThirdPartyLicences/THIRD-PARTY-NOTICES-dotnet-10.0.txt',
         'ThirdPartyLicences/WiX-Toolset-MS-RL.txt',
-        'ThirdPartyLicences/Microsoft.Data.SqlClient.SNI.runtime-7.1.2.txt') {
+        'ThirdPartyLicences/Microsoft.Data.SqlClient.SNI.runtime-8.0.0.txt') {
         if (-not (Test-Path (Join-Path $staging $required))) {
             throw "$required is missing from the staging folder, so the package would redistribute " +
             'third-party software without its licence text.'

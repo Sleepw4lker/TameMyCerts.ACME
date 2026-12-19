@@ -20,7 +20,7 @@ namespace TameMyCerts.Acme.Server.Tests.Protocol;
 /// </summary>
 public sealed class KidPathRefusalTests
 {
-    private const string AllAlgorithms = "\"algorithms\":[\"RS256\",\"ES256\",\"ES384\",\"ES512\"]";
+    private const string AllAlgorithms = "\"algorithms\":[\"RS256\",\"ES256\",\"ES384\",\"ES512\",\"ML-DSA-44\",\"ML-DSA-65\",\"ML-DSA-87\"]";
 
     private const string NotBoth =
         """{"type":"urn:ietf:params:acme:error:malformed","detail":"The JWS protected header must carry either 'jwk' or 'kid', not both.","status":400}""";

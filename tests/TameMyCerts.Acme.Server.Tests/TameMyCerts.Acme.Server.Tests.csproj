@@ -33,6 +33,8 @@
     <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Issuance\WindowsApiSigningRequests.cs" Link="Harness\WindowsApiSigningRequests.cs" />
     <!-- So are the EC points written with a coordinate at or above the field prime. -->
     <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Accounts\FieldPrimeCoordinates.cs" Link="Harness\FieldPrimeCoordinates.cs" />
+    <!-- RFC 9964's ML-DSA JWK examples, for the ML-DSA Account key tests that need no post-quantum support. -->
+    <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Accounts\Rfc9964Examples.cs" Link="Harness\Rfc9964Examples.cs" />
     <!-- A clock set back while its timestamp moves only forward, as a host's does, is one fake for both suites. -->
     <Compile Include="..\TameMyCerts.Acme.Domain.Tests\Fakes\SettableClock.cs" Link="Fakes\SettableClock.cs" />
     <!-- Seeded mutation of a parser's input is one piece of code for every suite. -->

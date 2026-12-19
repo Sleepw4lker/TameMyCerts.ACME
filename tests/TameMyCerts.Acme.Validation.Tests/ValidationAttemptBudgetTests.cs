@@ -167,6 +167,40 @@ public sealed class ValidationAttemptBudgetTests
         Assert.Equal("exception", Assert.Throws<ArgumentNullException>(() => budget.Classify(null!)).ParamName);
     }
 
+    [Fact]
+    public void An_attempt_needs_a_clock()
+    {
+        Assert.Equal(
+            "clock",
+            Assert.Throws<ArgumentNullException>(() => new ValidationAttemptBudget(null!, s_attempt, TestContext.Current.CancellationToken)).ParamName);
+    }
+
+    [Fact]
+    public void An_ended_attempt_has_no_token_left_to_hand_out()
+    {
+        ValidationAttemptBudget budget = Budget(new FakeTimeProvider());
+
+        budget.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => budget.Token);
+    }
+
+    [Fact]
+    public void An_ended_attempt_s_deadline_no_longer_runs_so_how_it_ended_stays_as_it_was()
+    {
+        // A step ran out and the attempt ended before its own time did: it ended by the step's
+        // limit, and the attempt's deadline passing afterwards does not make it the attempt's.
+        FakeTimeProvider clock = new();
+        ValidationAttemptBudget budget = Budget(clock);
+        _ = budget.Step(ValidationStep.Connect, TimeSpan.FromSeconds(10));
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        budget.Dispose();
+        clock.Advance(s_attempt);
+
+        Assert.Equal(ValidationAttemptCutOff.Step, budget.Classify(new OperationCanceledException()).CutOff);
+    }
+
     // Connections, on the attempt's clock
 
     [Fact]

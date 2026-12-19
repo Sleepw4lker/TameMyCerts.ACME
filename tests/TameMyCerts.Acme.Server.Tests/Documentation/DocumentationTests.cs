@@ -86,8 +86,11 @@ public sealed partial class DocumentationTests
     [GeneratedRegex(@"^\*\*([^*\r\n]+)\*\*:\r?$", RegexOptions.Multiline)]
     private static partial Regex ContextTerm();
 
-    /// <summary>A term the glossary defines: a line of its own, followed by its definition's <c>:</c> line.</summary>
-    [GeneratedRegex(@"^([A-Z][^\r\n]*)\r?\n:\s", RegexOptions.Multiline)]
+    /// <summary>
+    /// A term the glossary defines: a line of its own, followed by its definition's <c>:</c> line. It
+    /// may start in lower case, as an abbreviation such as gMSA does.
+    /// </summary>
+    [GeneratedRegex(@"^([A-Za-z][^\r\n]*)\r?\n:\s", RegexOptions.Multiline)]
     private static partial Regex GlossaryTerm();
 
     /// <summary>The script that builds the User Guide, whose FILES list is the guide's pages in order.</summary>

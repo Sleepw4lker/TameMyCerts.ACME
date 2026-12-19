@@ -276,7 +276,7 @@ public sealed partial class NewAccountTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(
-            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' is not supported.","status":400,"algorithms":["RS256","ES256","ES384","ES512"]}""",
+            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' is not supported.","status":400,"algorithms":["RS256","ES256","ES384","ES512","ML-DSA-44","ML-DSA-65","ML-DSA-87"]}""",
             response.Body);
     }
     [Fact]
@@ -294,7 +294,7 @@ public sealed partial class NewAccountTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("\"type\":\"urn:ietf:params:acme:error:badSignatureAlgorithm\"", response.Body);
         Assert.Contains("\"detail\":\"The JWS protected header has no 'alg'.\"", response.Body);
-        Assert.Contains("\"algorithms\":[\"RS256\",\"ES256\",\"ES384\",\"ES512\"]", response.Body);
+        Assert.Contains("\"algorithms\":[\"RS256\",\"ES256\",\"ES384\",\"ES512\",\"ML-DSA-44\",\"ML-DSA-65\",\"ML-DSA-87\"]", response.Body);
     }
 
     [Theory]
@@ -314,12 +314,12 @@ public sealed partial class NewAccountTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(
-            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{claimedAlgorithm}}' does not match the key; use '{{keyAlgorithm}}'.","status":400,"algorithms":["RS256","ES256","ES384","ES512"]}""",
+            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{claimedAlgorithm}}' does not match the key; use '{{keyAlgorithm}}'.","status":400,"algorithms":["RS256","ES256","ES384","ES512","ML-DSA-44","ML-DSA-65","ML-DSA-87"]}""",
             response.Body);
     }
 
     [Theory]
-    [InlineData("""{"kty":"oct","k":"AQAB"}""", "Key type 'oct' is not supported; use an RSA or EC key.")]
+    [InlineData("""{"kty":"oct","k":"AQAB"}""", "Key type 'oct' is not supported; use an RSA, EC or AKP (ML-DSA) key.")]
     [InlineData("""{"kty":"RSA","n":"AQAB","e":"AQAB"}""", "RSA keys must be at least 2048 bits.")]
     [InlineData("\"not an object\"", "The JWK is not a JSON object.")]
     public async Task Rejects_a_key_that_cannot_be_an_Account_key_with_badPublicKey(string jwk, string detail)

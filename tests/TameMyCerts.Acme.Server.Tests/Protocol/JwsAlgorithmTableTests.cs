@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using TameMyCerts.Acme.Domain.Accounts;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
@@ -17,6 +18,7 @@ public sealed class JwsAlgorithmTableTests
     [MemberData(nameof(AdvertisedNames))]
     public async Task Every_advertised_algorithm_registers_an_Account(string algorithm)
     {
+        Assert.SkipWhen(algorithm.StartsWith("ML-DSA", StringComparison.Ordinal) && !MLDsa.IsSupported, "This host's CNG has no post-quantum support.");
         using AcmeServerHarness harness = new AcmeServerHarness().WithCertificationAuthority(
             "CONTOSO-ISSUING-CA",
             new CertificateTemplateSpec("AcmeWebServer"));

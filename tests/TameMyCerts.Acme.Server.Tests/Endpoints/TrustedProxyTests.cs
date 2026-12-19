@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TameMyCerts.Acme.Domain.Administration;
 using TameMyCerts.Acme.Domain.Auditing;
 using TameMyCerts.Acme.Domain.Issuance;
+using TameMyCerts.Acme.Server.Composition;
 using TameMyCerts.Acme.Server.Health;
 using TameMyCerts.Acme.Server.Tests.Harness;
 
@@ -629,11 +631,11 @@ public sealed class TrustedProxyTests
     [Fact]
     public async Task Repeated_failures_through_the_proxy_name_the_Client_Address_in_the_Admin_Event()
     {
-        using AcmeServerHarness harness = ThroughProxy(Client).WithList("Acme:Validation:RetryDelays");
+        using AcmeServerHarness harness = ThroughProxy(Client).WithList("Acme:Validation:RetryDelays").WithSetting("Acme:AdminEvents:ClientFailuresInARow", "3");
         using AcmeTestClient client = new(harness);
         await client.RegisterAsync(TestContext.Current.CancellationToken);
 
-        for (int attempt = 0; attempt < ClientFailureMonitor.FailuresInARow; attempt++)
+        for (int attempt = 0; attempt < 3; attempt++)
         {
             await client.StartHttpChallengeAsync(DnsName, TestContext.Current.CancellationToken);
             await harness.RunBackgroundCycleAsync(TestContext.Current.CancellationToken);
@@ -822,5 +824,18 @@ public sealed class TrustedProxyTests
         await GetAsync(harness, "/acme/directory");
 
         Assert.DoesNotContain("warnings", await ConfigurationAsync(harness), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_that_covers_no_address_of_this_host_is_valid()
+    {
+        // Every consumer of the validator, the start and the reload gate alike, is handed a success.
+        using AcmeServerHarness harness = Harness();
+        TrustedProxyOptionsValidator validator = Assert.Single(harness.Services.GetServices<IValidateOptions<TrustedProxyOptions>>().OfType<TrustedProxyOptionsValidator>());
+
+        ValidateOptionsResult result = validator.Validate(Options.DefaultName, new TrustedProxyOptions { TrustedProxies = [Proxy, "2001:db8:5::/64"] });
+
+        Assert.True(result.Succeeded);
+        Assert.False(result.Failed);
     }
 }

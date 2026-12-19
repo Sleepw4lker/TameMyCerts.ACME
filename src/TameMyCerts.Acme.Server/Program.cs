@@ -73,6 +73,7 @@ DatabaseSchemaCheck schema = app.Services.GetRequiredService<DatabaseSchemaCheck
 
 app.Run();
 
+// Stryker disable once Statement: not killable in the fast suite: the test host runs the entry point on a thread of its own and drops what it throws once the host has been built; DatabaseSchemaCheckTests hold ThrowIfRefused itself
 schema.ThrowIfRefused();
 
 /// <summary>Names the entry point assembly so the test host can boot the real application.</summary>

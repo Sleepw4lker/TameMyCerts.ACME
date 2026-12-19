@@ -225,7 +225,7 @@ public sealed class FinalizationOutcomeRecorderTests : IDisposable
                 new ManualCertificateActions(floodControl, correlation, _clock),
                 new CertificationAuthorityDenialMonitor(conditions, correlation),
                 new CertificationAuthorityAnswerMonitor(conditions, correlation),
-                new ClientFailureMonitor(conditions),
+                new ClientFailureMonitor(conditions, () => 3),
                 correlation,
                 _loggers.CreateLogger<OrderFinalization>(),
                 _loggers.CreateLogger<OrphanedSubmissionWorkUnit>()),

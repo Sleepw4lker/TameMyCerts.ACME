@@ -170,6 +170,7 @@ public sealed partial class DiscoveredCertificationAuthorityCatalog : ICertifica
 
         try
         {
+            // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             snapshot = await ReadWithinDeadlineAsync(now, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

@@ -146,6 +146,8 @@ public sealed class ValidationEngineWatchdogTests
 
         Assert.Contains(""""state":"running"""", await ValidationMemberAsync(harness), StringComparison.Ordinal);
         Assert.Empty(harness.AdminEventSink.Written);
+        // The measurement names a failure only alongside the stall it explains.
+        Assert.Null(harness.Services.GetRequiredService<ValidationEngineMonitor>().Current!.QueueFailure);
 
         harness.Clock.Advance(s_threshold + TimeSpan.FromSeconds(1));
         await RunBackgroundCycleOnlyAsync(harness);

@@ -313,6 +313,58 @@ public sealed class IssuanceRecordStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Settling_takes_the_due_records_revoked_or_followed_by_a_later_unrevoked_certificate_from_the_moment_their_window_opens()
+    {
+        // Ids before the colon share an Identifier set (see SeedAsync). The evaluation runs the
+        // moment the last of them comes due: "revoked" is due exactly then, and the rest earlier.
+        // "renewed:old" has a later certificate for its set that was not revoked, "renewed:new" has
+        // none after it, and "alone" was neither revoked nor followed.
+        IssuanceRecordStore store = Store();
+        store.Add(Record("renewed:old", s_noon));
+        store.Add(Record("renewed:new", s_noon.AddDays(1)));
+        store.Add(Record("alone", s_noon));
+        IssuanceRecord revoked = Revoked(Record("revoked", s_noon.AddDays(2)));
+        store.Add(revoked);
+        await store.SaveAsync(TestContext.Current.CancellationToken);
+
+        int settled = await Store().SettleRenewedAsync(revoked.RenewalWindowOpensAtUtc, limit: 10, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, settled);
+        Assert.Equal(["renewed:old", "revoked"], await SettledAsync());
+    }
+
+    [Fact]
+    public async Task A_renewal_candidate_names_the_latest_unrevoked_certificate_issued_after_it_for_its_Identifier_set()
+    {
+        // Ids before the colon share an Identifier set (see SeedAsync). The evaluation runs the
+        // moment the window of "alone", the last of them, opens; every record is a candidate then.
+        IssuanceRecordStore store = Store();
+        store.Add(Record("renewed:old", s_noon));
+        store.Add(Record("renewed:middle", s_noon.AddDays(1)));
+        store.Add(Record("renewed:new", s_noon.AddDays(2)));
+        store.Add(Revoked(Record("renewed:revoked", s_noon.AddDays(3))));
+        IssuanceRecord alone = Record("alone", s_noon.AddDays(4));
+        store.Add(alone);
+        await store.SaveAsync(TestContext.Current.CancellationToken);
+
+        IReadOnlyList<RenewalCandidate> candidates = await Store().RenewalCandidatesAsync(alone.RenewalWindowOpensAtUtc, TestContext.Current.CancellationToken);
+
+        (string Id, string? SameSetSuccessor)[] expected =
+        [
+            ("alone", null),
+            ("renewed:middle", "1Arenewed:new"),
+            ("renewed:new", null),
+            ("renewed:old", "1Arenewed:new"),
+            ("renewed:revoked", null),
+        ];
+        Assert.Equal(
+            expected,
+            candidates
+                .Select(candidate => (candidate.Id, candidate.SameSetSuccessor))
+                .OrderBy(candidate => candidate.Id, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task The_certificates_issued_after_a_moment_are_those_issued_later_and_not_revoked()
     {
         IssuanceRecordStore store = Store();

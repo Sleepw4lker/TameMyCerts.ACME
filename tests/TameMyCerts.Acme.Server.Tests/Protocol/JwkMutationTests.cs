@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using TameMyCerts.Acme.Server.Tests.Harness;
@@ -21,12 +22,14 @@ public sealed class JwkMutationTests
     {
         { "ES256", 9124 },
         { "RS256", 9125 },
+        { "ML-DSA-65", 9126 },
     };
 
     [Theory]
     [MemberData(nameof(Algorithms))]
     public async Task A_mutated_JWK_never_causes_a_server_error_and_registers_only_the_key_that_signed(string algorithm, int seed)
     {
+        Assert.SkipWhen(algorithm.StartsWith("ML-DSA", StringComparison.Ordinal) && !MLDsa.IsSupported, "This host's CNG has no post-quantum support.");
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using AcmeServerHarness harness = new AcmeServerHarness()
             .WithCertificationAuthority("CONTOSO-ISSUING-CA", new CertificateTemplateSpec("AcmeWebServer"))
@@ -81,16 +84,18 @@ public sealed class JwkMutationTests
     private static IEnumerable<Mutation> MutationsOf(string jwk, int seed)
     {
         JsonObject members = JsonNode.Parse(jwk)!.AsObject();
-        string[] values = [.. members.Where(member => member.Key is not ("kty" or "crv")).Select(member => member.Key)];
+        string[] values = [.. members.Where(member => member.Key is not ("kty" or "crv" or "alg")).Select(member => member.Key)];
         IEnumerable<Mutation> mutations = Mutator.JsonMembers(jwk).Concat(Mutator.Bytes(Encoding.UTF8.GetBytes(jwk), seed, 40));
 
+        // The same number of mutations of the key material whether it is in two members (n and e,
+        // x and y) or in one (an AKP key's pub).
         foreach (string member in values)
         {
             string encoded = members[member]!.GetValue<string>();
 
             mutations = mutations
                 .Concat(Mutator.Base64UrlReencodings(encoded).Select(inner => InMember(inner, member, decoded: false)))
-                .Concat(Mutator.Bytes(Base64Url.DecodeFromChars(encoded), seed + member[0], 12).Select(inner => InMember(inner, member, decoded: true)));
+                .Concat(Mutator.Bytes(Base64Url.DecodeFromChars(encoded), seed + member[0], 24 / values.Length).Select(inner => InMember(inner, member, decoded: true)));
         }
 
         return mutations;

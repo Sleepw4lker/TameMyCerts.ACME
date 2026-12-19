@@ -338,7 +338,7 @@ public sealed class KeyRolloverTests
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal(
-            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' is not supported.","status":400,"algorithms":["RS256","ES256","ES384","ES512"]}""",
+            $$"""{"type":"urn:ietf:params:acme:error:badSignatureAlgorithm","detail":"JWS signature algorithm '{{algorithm}}' is not supported.","status":400,"algorithms":["RS256","ES256","ES384","ES512","ML-DSA-44","ML-DSA-65","ML-DSA-87"]}""",
             refused.Body);
         Assert.Equal(HttpStatusCode.OK, stillOld.StatusCode);
     }

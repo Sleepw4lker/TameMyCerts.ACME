@@ -276,6 +276,21 @@ public sealed class DomainNameServerCheckTests
     }
 
     [Fact]
+    public async Task A_host_in_no_domain_is_a_finding_checked_again_after_the_interval_not_the_retry_interval()
+    {
+        _hostDomain.DomainName = null;
+        using DomainNameServerCheck check = Check();
+        DomainNameServerCheckWorkUnit unit = new(check, _clock);
+        await check.CheckAsync(TestContext.Current.CancellationToken);
+
+        _clock.Advance(DomainNameServerCheckWorkUnit.RetryInterval);
+        Assert.Equal(BackgroundWorkUnitRun.NotDue, await unit.RunAsync(TestContext.Current.CancellationToken));
+
+        _clock.Advance(DomainNameServerCheckWorkUnit.Interval - DomainNameServerCheckWorkUnit.RetryInterval);
+        Assert.Equal(BackgroundWorkUnitRun.Ran, await unit.RunAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task A_clock_set_back_behind_the_last_check_checks_at_once()
     {
         _options.DeniedQueryTargets = ["10.0.0.0/24", "fd00::/64"];

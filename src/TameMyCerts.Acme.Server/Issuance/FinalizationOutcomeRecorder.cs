@@ -224,7 +224,8 @@ public sealed partial class FinalizationOutcomeRecorder(
             result.DispositionMessage));
 
         // A denial by the Certification Authority's policy is the client's to fix, or the
-        // template's: three in a row for the same Account and template are a condition (ADR 0009).
+        // template's: as many in a row for the same Account and template as the deployment's
+        // threshold says, once by default, are a condition (ADR 0009, ADR 0125).
         // A refused Request Agent Signature (6068) and a denial no client can cause (6062)
         // are the server's own conditions, never counted against the client.
         if (explanation.Length == 0

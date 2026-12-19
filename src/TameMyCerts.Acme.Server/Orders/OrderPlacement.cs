@@ -111,6 +111,7 @@ public sealed partial class OrderPlacement(
             return OrderPlacementResult.Placed(existing);
         }
 
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         OrderAdmissionResult admitted = await admission
             .AdmitAsync(account, identifiers, claim, origin, address, cancellationToken)
             .ConfigureAwait(false);
@@ -179,6 +180,7 @@ public sealed partial class OrderPlacement(
             order.Authorizations.Add(reusable.GetValueOrDefault(identifier) ?? NewAuthorization(account, identifier, types, now));
         }
 
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         if (await admission.PlaceAsync(admitted.Admission, order, cancellationToken).ConfigureAwait(false) is AcmeProblem refused)
         {
             return OrderPlacementResult.Refused(refused);

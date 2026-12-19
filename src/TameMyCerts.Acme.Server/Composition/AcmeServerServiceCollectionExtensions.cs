@@ -72,6 +72,7 @@ public static class AcmeServerServiceCollectionExtensions
         services.AddReloadableOptions<RevocationOptions>(configuration, RevocationOptions.SectionName);
         services.AddReloadableOptions<RetentionOptions, RetentionOptionsValidator>(configuration, RetentionOptions.SectionName);
         services.AddReloadableOptions<IssuanceOptions>(configuration, IssuanceOptions.SectionName);
+        services.AddReloadableOptions<AdminEventOptions, AdminEventOptionsValidator>(configuration, AdminEventOptions.SectionName);
 
         services.AddSingleton(TimeProvider.System);
 
@@ -313,7 +314,13 @@ public static class AcmeServerServiceCollectionExtensions
         // Certificate continuity (ADR 0009): a client that keeps failing for the same name or
         // template, counted in memory and aged out by its condition tracker, and the certificates not
         // renewed, evaluated once a day.
-        services.AddSingleton<ClientFailureMonitor>();
+        // The threshold is read live, at every failure, so a reload applies from the next one (ADR 0125).
+        services.AddSingleton(provider =>
+        {
+            IOptionsMonitor<AdminEventOptions> options = provider.GetRequiredService<IOptionsMonitor<AdminEventOptions>>();
+
+            return new ClientFailureMonitor(provider.GetRequiredService<AdminConditionTrackers>(), () => options.CurrentValue.ClientFailuresInARow);
+        });
         services.AddSingleton<RenewalContinuitySchedule>();
         services.AddScoped<IBackgroundWorkUnit, RenewalContinuityWorkUnit>();
 
@@ -405,6 +412,7 @@ public static class AcmeServerServiceCollectionExtensions
 
         // The host validates every section before any of the above starts, and a section refused
         // there refuses the start: the validation is wrapped so that the refusal is an Admin Event.
+        // Stryker disable once Linq: the options register exactly one startup validator, so First and Last find the same descriptor
         ServiceDescriptor validation = services.Last(descriptor => descriptor.ServiceType == typeof(IStartupValidator));
         services.Remove(validation);
         services.AddTransient<IStartupValidator>(provider => new StartupRefusalReportingValidator(

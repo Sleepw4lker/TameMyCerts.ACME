@@ -24,6 +24,7 @@ public sealed class OwnHostAddresses(IHostAddressSource source)
     /// <param name="address">An address a connection comes from, or one Validation would connect to.</param>
     public bool Includes(IPAddress address)
     {
+        // Stryker disable once Statement: ClientAddress.Canonical, the next call, throws the same ArgumentNullException for a parameter of the same name
         ArgumentNullException.ThrowIfNull(address);
 
         IPAddress candidate = Normalize(address);
@@ -46,6 +47,7 @@ public sealed class OwnHostAddresses(IHostAddressSource source)
 
         // An IPv6 address built from its bytes has no zone; IPAddress.Equals would otherwise
         // tell fe80::1%6 from fe80::1.
+        // Stryker disable once Conditional: an address without a zone, built again from its bytes, equals it and reads the same
         return canonical.AddressFamily is AddressFamily.InterNetworkV6 && canonical.ScopeId is not 0
             ? new IPAddress(canonical.GetAddressBytes())
             : canonical;

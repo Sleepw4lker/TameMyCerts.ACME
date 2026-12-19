@@ -7,7 +7,8 @@ namespace TameMyCerts.Acme.Domain.Tests.Accounts;
 /// Accounts are found by their key's thumbprint, so a key that was an Account yesterday has to
 /// produce the same thumbprint and the same stored form today, through every path that reads a
 /// key: a JWK a client sent as an Account key, a JWK that signs a revocation, and the stored
-/// canonical JWK. The values are published examples with thumbprints computed outside this suite.
+/// canonical JWK. The values are published examples with thumbprints computed outside this suite;
+/// the ML-DSA ones are RFC 9964's, whose example <c>kid</c> is the thumbprint.
 /// </summary>
 public sealed class AccountKeyThumbprintPinTests
 {
@@ -36,12 +37,18 @@ public sealed class AccountKeyThumbprintPinTests
     {
         { RsaAsSent, RsaCanonicalJwk, RsaThumbprint, JwsAlgorithm.RS256 },
         { EcAsSent, EcCanonicalJwk, EcThumbprint, JwsAlgorithm.ES256 },
+        { Rfc9964Examples.Jwk("ML-DSA-44"), Rfc9964Examples.CanonicalJwk("ML-DSA-44"), Rfc9964Examples.ByAlgorithm["ML-DSA-44"].Thumbprint, JwsAlgorithm.MlDsa44 },
+        { Rfc9964Examples.Jwk("ML-DSA-65"), Rfc9964Examples.CanonicalJwk("ML-DSA-65"), Rfc9964Examples.ByAlgorithm["ML-DSA-65"].Thumbprint, JwsAlgorithm.MlDsa65 },
+        { Rfc9964Examples.Jwk("ML-DSA-87"), Rfc9964Examples.CanonicalJwk("ML-DSA-87"), Rfc9964Examples.ByAlgorithm["ML-DSA-87"].Thumbprint, JwsAlgorithm.MlDsa87 },
     };
 
     public static TheoryData<string, string, JwsAlgorithm> StoredKeys => new()
     {
         { RsaCanonicalJwk, RsaThumbprint, JwsAlgorithm.RS256 },
         { EcCanonicalJwk, EcThumbprint, JwsAlgorithm.ES256 },
+        { Rfc9964Examples.CanonicalJwk("ML-DSA-44"), Rfc9964Examples.ByAlgorithm["ML-DSA-44"].Thumbprint, JwsAlgorithm.MlDsa44 },
+        { Rfc9964Examples.CanonicalJwk("ML-DSA-65"), Rfc9964Examples.ByAlgorithm["ML-DSA-65"].Thumbprint, JwsAlgorithm.MlDsa65 },
+        { Rfc9964Examples.CanonicalJwk("ML-DSA-87"), Rfc9964Examples.ByAlgorithm["ML-DSA-87"].Thumbprint, JwsAlgorithm.MlDsa87 },
     };
 
     [Theory]

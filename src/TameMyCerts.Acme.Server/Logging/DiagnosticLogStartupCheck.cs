@@ -60,6 +60,7 @@ public sealed partial class DiagnosticLogStartupCheck(
         {
             // The sweep lists the directory to find old files; one that can be written but not
             // listed fills up without bound, which the sweep itself cannot report.
+            // Stryker disable once String: opening the directory for listing needs the List Folder right whatever the pattern, and what is found is discarded
             _ = Directory.EnumerateFiles(directory, DiagnosticLogOptions.FileNamePrefix + "*").Any();
         }
         catch (UnauthorizedAccessException exception)

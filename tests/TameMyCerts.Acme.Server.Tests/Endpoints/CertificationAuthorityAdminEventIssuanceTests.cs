@@ -153,7 +153,8 @@ public sealed class CertificationAuthorityAdminEventIssuanceTests
     [Fact]
     public async Task One_ordinary_denial_raises_nothing_and_one_no_client_can_cause_raises_6062()
     {
-        using AcmeServerHarness harness = Harness();
+        // Below the client failure threshold, so that the one denial is not 6602 either.
+        using AcmeServerHarness harness = Harness().WithSetting("Acme:AdminEvents:ClientFailuresInARow", "3");
         using AcmeTestClient client = new(harness);
 
         await FinalizeAsync(harness, client, CertificateSubmissionResult.Denied(4712, "Denied by Policy Module", unchecked((int)0x80094801)));

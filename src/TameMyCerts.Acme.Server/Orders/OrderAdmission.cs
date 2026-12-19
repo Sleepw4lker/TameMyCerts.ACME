@@ -116,6 +116,7 @@ public sealed partial class OrderAdmission(
                 : await RenewedAsync(account, identifiers, cancellationToken).ConfigureAwait(false);
         Admission admission = new(account, identifiers, origin, address, renewed);
 
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         return await RefusalAsync(admission, claimRefusal, cancellationToken).ConfigureAwait(false) is AcmeProblem refused
             ? OrderAdmissionResult.Refused(refused)
             : OrderAdmissionResult.Admitted(admission);
@@ -156,6 +157,7 @@ public sealed partial class OrderAdmission(
                 }
             }
 
+            // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
             await orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         }
 
@@ -192,6 +194,7 @@ public sealed partial class OrderAdmission(
         // so that a client looping on a refused Order is held to the newOrder limit and the Audit
         // Event of a refusal cannot be minted faster than that allows (ADR 0076). Before any
         // Authorization is created or Identifier probed.
+        // Stryker disable once Boolean: no synchronization context here, so ConfigureAwait(true) is equivalent
         return decision.IsExempt
             ? null
             : await DuplicateRefusalAsync(admission, cancellationToken).ConfigureAwait(false);
